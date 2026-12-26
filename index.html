@@ -2070,15 +2070,25 @@
           const maxLabels = 5;
           let xAxisHtml = '';
           if (useCalendarAxis) {
-            const labelStep = Math.max(1, Math.ceil(days / maxLabels));
             const [sy, sm, sd] = currentStartIso.split('-').map(Number);
-            for (let dayIdx = 0; dayIdx < days; dayIdx++) {
-              if (dayIdx % labelStep === 0 || dayIdx === days - 1) {
-                const dt = new Date(sy, sm - 1, sd + dayIdx);
-                const x = mapDayX(dayIdx);
-                xAxisHtml += `<text x="${x}" y="${height - 12}" text-anchor="middle" fill="#94a3b8" font-size="17">${formatShortDate(getLocalDateISO(dt))}</text>`;
+            let tickIndices;
+            if (days === 14) {
+              // 2nd tick 4 days after first, then every 3 days: 0, 4, 7, 10, 13
+              tickIndices = [0, 4, 7, 10, 13];
+            } else {
+              const labelStep = Math.max(1, Math.ceil(days / maxLabels));
+              tickIndices = [];
+              for (let dayIdx = 0; dayIdx < days; dayIdx++) {
+                if (dayIdx % labelStep === 0 || dayIdx === days - 1) {
+                  tickIndices.push(dayIdx);
+                }
               }
             }
+            tickIndices.forEach(dayIdx => {
+              const dt = new Date(sy, sm - 1, sd + dayIdx);
+              const x = mapDayX(dayIdx);
+              xAxisHtml += `<text x="${x}" y="${height - 12}" text-anchor="middle" fill="#94a3b8" font-size="17">${formatShortDate(getLocalDateISO(dt))}</text>`;
+            });
           } else {
             const labelStep = Math.max(1, Math.ceil(data.length / maxLabels));
             data.forEach((d, i) => {
