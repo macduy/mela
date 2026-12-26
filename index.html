@@ -311,6 +311,61 @@
       color: var(--text-muted);
     }
 
+    .range-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .range-bar-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-delta {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 6px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .stat-delta.positive {
+      color: #34d399;
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    .stat-delta.negative {
+      color: #fb7185;
+      background: rgba(251, 113, 133, 0.14);
+    }
+
+    .stat-delta.neutral {
+      color: var(--text-secondary);
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .dashed-swatch {
+      display: inline-block;
+      width: 16px;
+      height: 0;
+      border-top: 2px dashed var(--text-secondary);
+      opacity: 0.75;
+    }
+
     /* ==========================================================================
        Quick Log Buttons & Toggle
        ========================================================================== */
@@ -1198,26 +1253,49 @@
       </form>
     </section>
 
+    <!-- Shared Date Range Filter for Stats & Trends -->
+    <div class="range-bar" aria-label="Time range filter">
+      <span class="range-bar-label">Stats &amp; Trends</span>
+      <div class="segmented" role="group" aria-label="Date range filter">
+        <button type="button" class="seg-btn" data-chart-range="7">7D</button>
+        <button type="button" class="seg-btn active-subtle" data-chart-range="14">14D</button>
+        <button type="button" class="seg-btn" data-chart-range="30">30D</button>
+        <button type="button" class="seg-btn" data-chart-range="all">All</button>
+      </div>
+    </div>
+
     <!-- Summary Stats Bar -->
     <section class="stats-grid" aria-label="Sleep Statistics">
       <div class="stat-card">
         <span class="stat-label">Avg Bed Time</span>
-        <span id="stat-avg-bed" class="stat-value indigo">&mdash;</span>
+        <div class="stat-value-row">
+          <span id="stat-avg-bed" class="stat-value indigo">&mdash;</span>
+          <span id="stat-delta-bed" class="stat-delta hidden"></span>
+        </div>
         <span id="stat-target-bed-meta" class="stat-meta">Target: 10:45 PM</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Avg Wake Time</span>
-        <span id="stat-avg-wake" class="stat-value emerald">&mdash;</span>
+        <div class="stat-value-row">
+          <span id="stat-avg-wake" class="stat-value emerald">&mdash;</span>
+          <span id="stat-delta-wake" class="stat-delta hidden"></span>
+        </div>
         <span id="stat-target-wake-meta" class="stat-meta">Target: 6:00 AM</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Avg Duration</span>
-        <span id="stat-avg-duration" class="stat-value">&mdash;</span>
+        <div class="stat-value-row">
+          <span id="stat-avg-duration" class="stat-value">&mdash;</span>
+          <span id="stat-delta-duration" class="stat-delta hidden"></span>
+        </div>
         <span id="stat-nights-count" class="stat-meta">0 nights logged</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">On-Time Rate</span>
-        <span id="stat-ontime-rate" class="stat-value emerald">&mdash;</span>
+        <div class="stat-value-row">
+          <span id="stat-ontime-rate" class="stat-value emerald">&mdash;</span>
+          <span id="stat-delta-ontime" class="stat-delta hidden"></span>
+        </div>
         <span id="stat-planned-count" class="stat-meta">0 planned exceptions</span>
       </div>
     </section>
@@ -1234,19 +1312,13 @@
             <button type="button" class="seg-btn active" data-chart-view="combined">Combined</button>
             <button type="button" class="seg-btn" data-chart-view="split">Split</button>
           </div>
-          <div class="segmented" role="group" aria-label="Date range filter">
-            <button type="button" class="seg-btn" data-chart-range="7">7D</button>
-            <button type="button" class="seg-btn active-subtle" data-chart-range="14">14D</button>
-            <button type="button" class="seg-btn" data-chart-range="30">30D</button>
-            <button type="button" class="seg-btn" data-chart-range="all">All</button>
-          </div>
-          <button id="toolbar-sample-btn" type="button" class="btn-secondary">Sample Data</button>
         </div>
       </div>
 
       <div class="chart-legend">
         <span class="legend-item"><span class="dot" style="background: var(--indigo);"></span> Bed Time</span>
         <span class="legend-item"><span class="dot" style="background: var(--emerald);"></span> Wake Time</span>
+        <span id="legend-prev-period" class="legend-item"><span class="dashed-swatch"></span> Last Period</span>
         <span class="legend-item"><span class="band-swatch"></span> Target Bands</span>
         <span class="legend-item"><span class="diamond"></span> Planned Late</span>
       </div>
@@ -1523,6 +1595,10 @@
         const statAvgWake = document.getElementById('stat-avg-wake');
         const statAvgDuration = document.getElementById('stat-avg-duration');
         const statOnTimeRate = document.getElementById('stat-ontime-rate');
+        const statDeltaBed = document.getElementById('stat-delta-bed');
+        const statDeltaWake = document.getElementById('stat-delta-wake');
+        const statDeltaDuration = document.getElementById('stat-delta-duration');
+        const statDeltaOnTime = document.getElementById('stat-delta-ontime');
         const statTargetBedMeta = document.getElementById('stat-target-bed-meta');
         const statTargetWakeMeta = document.getElementById('stat-target-wake-meta');
         const statNightsCount = document.getElementById('stat-nights-count');
@@ -1531,9 +1607,9 @@
         const chartWrapper = document.getElementById('chart-wrapper');
         const chartContainer = document.getElementById('chart-container');
         const chartTooltip = document.getElementById('chart-tooltip');
+        const legendPrevPeriod = document.getElementById('legend-prev-period');
         const chartViewBtns = document.querySelectorAll('[data-chart-view]');
         const chartRangeBtns = document.querySelectorAll('[data-chart-range]');
-        const toolbarSampleBtn = document.getElementById('toolbar-sample-btn');
 
         const sleepForm = document.getElementById('sleep-form');
         const entryFormCard = document.getElementById('entry-form-card');
@@ -1701,35 +1777,6 @@
           showToast('Prefilled Wake Time — review and click Save');
         }
 
-        /* ---------------- Sample Data Loader ---------------- */
-        function loadSampleData() {
-          const samplePattern = [
-            { daysAgo: 6, bed: '22:50', wake: '06:05', planned: false, note: 'Smooth start to the week' },
-            { daysAgo: 5, bed: '22:40', wake: '05:55', planned: false, note: 'Read 20 mins before bed' },
-            { daysAgo: 4, bed: '23:18', wake: '06:28', planned: false, note: 'Stayed up finishing emails' },
-            { daysAgo: 3, bed: '22:45', wake: '06:00', planned: false, note: 'Right on target' },
-            { daysAgo: 2, bed: '00:10', wake: '07:15', planned: true,  note: 'Gaming night with friends' },
-            { daysAgo: 1, bed: '22:52', wake: '06:08', planned: false, note: 'Back on schedule' },
-            { daysAgo: 0, bed: '22:42', wake: '05:58', planned: false, note: 'Felt well rested' }
-          ];
-          const today = new Date();
-          entries = samplePattern.map((item, idx) => {
-            const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - item.daysAgo);
-            return {
-              id: `sample_${Date.now()}_${idx}`,
-              date: getLocalDateISO(dt),
-              bedTime: item.bed,
-              wakeTime: item.wake,
-              note: item.note,
-              plannedLate: item.planned,
-              updatedAt: Date.now() - item.daysAgo * 1000
-            };
-          });
-          saveEntries();
-          renderAll();
-          showToast('Loaded 7-day sample data.');
-        }
-
         /* ---------------- Rendering: Header, Banner, Stats ---------------- */
         function renderHeaderAndSettings() {
           headerSubtitle.textContent = `Target: ${formatTimeDisplay(targets.bedTime)} bed • ${formatTimeDisplay(targets.wakeTime)} wake (±${targets.graceMinutes}m)`;
@@ -1752,52 +1799,127 @@
           activeBannerSub.textContent = `${formatDateDisplay(openEntry.date)}${openEntry.plannedLate ? ' • Planned late night' : ''}`;
         }
 
-        function renderStats() {
-          const bedMins = entries.map(e => toNightMinutes(e.bedTime)).filter(v => v !== null);
-          const wakeMins = entries.map(e => toNightMinutes(e.wakeTime)).filter(v => v !== null);
-          const durations = entries.map(e => calcDurationMinutes(e.bedTime, e.wakeTime)).filter(v => v !== null);
+        function isoDayOffset(startIso, dateIso) {
+          const [sy, sm, sd] = startIso.split('-').map(Number);
+          const [dy, dm, dd] = dateIso.split('-').map(Number);
+          return Math.round((Date.UTC(dy, dm - 1, dd) - Date.UTC(sy, sm - 1, sd)) / 86400000);
+        }
 
-          statAvgBed.textContent = bedMins.length
-            ? formatMinutesClock(bedMins.reduce((a, b) => a + b, 0) / bedMins.length)
-            : '—';
+        function getPeriodSlices() {
+          const sortedAsc = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+          if (chartRange === 'all') {
+            return {
+              current: sortedAsc,
+              previous: [],
+              days: null,
+              currentStartIso: null,
+              prevStartIso: null
+            };
+          }
+          const days = Number(chartRange);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const todayIso = getLocalDateISO(today);
 
-          statAvgWake.textContent = wakeMins.length
-            ? formatMinutesClock(wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length)
-            : '—';
+          const currentStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+          const prevStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (2 * days - 1));
+          const prevEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
 
-          statAvgDuration.textContent = durations.length
-            ? formatDuration(durations.reduce((a, b) => a + b, 0) / durations.length)
-            : '—';
+          const currentStartIso = getLocalDateISO(currentStart);
+          const prevStartIso = getLocalDateISO(prevStart);
+          const prevEndIso = getLocalDateISO(prevEnd);
 
-          statNightsCount.textContent = `${entries.length} ${entries.length === 1 ? 'night' : 'nights'} logged`;
+          return {
+            current: sortedAsc.filter(e => e.date >= currentStartIso && e.date <= todayIso),
+            previous: sortedAsc.filter(e => e.date >= prevStartIso && e.date <= prevEndIso),
+            days,
+            currentStartIso,
+            prevStartIso
+          };
+        }
 
-          const completed = entries.filter(e => e.bedTime && e.wakeTime);
-          const plannedCount = entries.filter(e => e.plannedLate).length;
+        function computePeriodMetrics(list) {
+          const bedMins = list.map(e => toNightMinutes(e.bedTime)).filter(v => v !== null);
+          const wakeMins = list.map(e => toNightMinutes(e.wakeTime)).filter(v => v !== null);
+          const durations = list.map(e => calcDurationMinutes(e.bedTime, e.wakeTime)).filter(v => v !== null);
+
+          const completed = list.filter(e => e.bedTime && e.wakeTime);
+          const plannedCount = list.filter(e => e.plannedLate).length;
           const regularCompleted = completed.filter(e => !e.plannedLate);
           const onTimeRegular = regularCompleted.filter(e => evaluateEntry(e).status === 'ontime');
 
-          if (regularCompleted.length > 0) {
-            const pct = Math.round((onTimeRegular.length / regularCompleted.length) * 100);
-            statOnTimeRate.textContent = `${pct}%`;
-          } else {
-            statOnTimeRate.textContent = '—';
+          return {
+            count: list.length,
+            plannedCount,
+            avgBed: bedMins.length ? bedMins.reduce((a, b) => a + b, 0) / bedMins.length : null,
+            avgWake: wakeMins.length ? wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length : null,
+            avgDuration: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
+            onTimePct: regularCompleted.length > 0
+              ? Math.round((onTimeRegular.length / regularCompleted.length) * 100)
+              : null
+          };
+        }
+
+        function formatDeltaHM(diffMins) {
+          const rounded = Math.round(diffMins);
+          const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
+          const abs = Math.abs(rounded);
+          const h = Math.floor(abs / 60);
+          const m = String(abs % 60).padStart(2, '0');
+          return `${sign}${h}:${m}`;
+        }
+
+        function renderStatDelta(el, currVal, prevVal, { lowerIsBetter, formatFn }) {
+          if (!el) return;
+          if (chartRange === 'all' || currVal === null || prevVal === null) {
+            el.textContent = '';
+            el.className = 'stat-delta hidden';
+            return;
           }
-          statPlannedCount.textContent = `${plannedCount} planned ${plannedCount === 1 ? 'exception' : 'exceptions'}`;
+          const diff = Math.round(currVal - prevVal);
+          let tone = 'neutral';
+          if (diff !== 0) {
+            const isPositive = lowerIsBetter ? diff < 0 : diff > 0;
+            tone = isPositive ? 'positive' : 'negative';
+          }
+          el.textContent = formatFn(diff);
+          el.className = `stat-delta ${tone}`;
+          el.title = `Change vs. previous ${chartRange} days`;
+        }
+
+        function renderStats() {
+          const { current, previous } = getPeriodSlices();
+          const curr = computePeriodMetrics(current);
+          const prev = computePeriodMetrics(previous);
+
+          statAvgBed.textContent = curr.avgBed !== null ? formatMinutesClock(curr.avgBed) : '—';
+          statAvgWake.textContent = curr.avgWake !== null ? formatMinutesClock(curr.avgWake) : '—';
+          statAvgDuration.textContent = curr.avgDuration !== null ? formatDuration(curr.avgDuration) : '—';
+          statOnTimeRate.textContent = curr.onTimePct !== null ? `${curr.onTimePct}%` : '—';
+
+          statNightsCount.textContent = `${curr.count} ${curr.count === 1 ? 'night' : 'nights'} logged`;
+          statPlannedCount.textContent = `${curr.plannedCount} planned ${curr.plannedCount === 1 ? 'exception' : 'exceptions'}`;
+
+          renderStatDelta(statDeltaBed, curr.avgBed, prev.avgBed, {
+            lowerIsBetter: true,
+            formatFn: formatDeltaHM
+          });
+          renderStatDelta(statDeltaWake, curr.avgWake, prev.avgWake, {
+            lowerIsBetter: true,
+            formatFn: formatDeltaHM
+          });
+          renderStatDelta(statDeltaDuration, curr.avgDuration, prev.avgDuration, {
+            lowerIsBetter: false,
+            formatFn: formatDeltaHM
+          });
+          renderStatDelta(statDeltaOnTime, curr.onTimePct, prev.onTimePct, {
+            lowerIsBetter: false,
+            formatFn: (d) => `${d > 0 ? '+' : ''}${d}%`
+          });
         }
 
         /* ---------------- Rendering: Pure-SVG Sleep Trends Line Graph ---------------- */
-        function getFilteredChartEntries() {
-          const sortedAsc = [...entries].sort((a, b) => a.date.localeCompare(b.date));
-          if (chartRange === 'all') return sortedAsc;
-          const days = Number(chartRange);
-          const cutoff = new Date();
-          cutoff.setHours(0, 0, 0, 0);
-          cutoff.setDate(cutoff.getDate() - (days - 1));
-          const cutoffIso = getLocalDateISO(cutoff);
-          return sortedAsc.filter(e => e.date >= cutoffIso);
-        }
-
-        function buildSvgChart({ data, series, height, title }) {
+        function buildSvgChart({ data, prevData = [], days = null, currentStartIso = null, prevStartIso = null, series, height, title }) {
           const width = 700;
           const pad = { top: title ? 28 : 16, right: 20, bottom: 32, left: 70 };
           const plotW = width - pad.left - pad.right;
@@ -1812,6 +1934,10 @@
               const v = toNightMinutes(d[s.key]);
               if (v !== null) yValues.push(v);
             });
+            prevData.forEach(d => {
+              const v = toNightMinutes(d[s.key]);
+              if (v !== null) yValues.push(v);
+            });
           });
 
           let minY = Math.min(...yValues);
@@ -1821,7 +1947,11 @@
           minY = Math.floor((minY - buffer) / 15) * 15;
           maxY = Math.ceil((maxY + buffer) / 15) * 15;
 
-          const mapX = (idx) => data.length <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (data.length - 1)) * plotW;
+          const useCalendarAxis = Boolean(days && currentStartIso);
+          const mapIdxX = (idx, total) => total <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (total - 1)) * plotW;
+          const mapDayX = (dayOffset) => days <= 1 ? pad.left + plotW / 2 : pad.left + (dayOffset / (days - 1)) * plotW;
+          const mapCurrentX = (d, i) => useCalendarAxis ? mapDayX(isoDayOffset(currentStartIso, d.date)) : mapIdxX(i, data.length);
+          const mapPrevX = (d, i) => useCalendarAxis && prevStartIso ? mapDayX(isoDayOffset(prevStartIso, d.date)) : mapIdxX(i, prevData.length);
           const mapY = (val) => pad.top + ((val - minY) / (maxY - minY)) * plotH;
 
           // Y-axis grid & labels
@@ -1838,7 +1968,7 @@
             `;
           }
 
-          // Target bands & dashed target lines
+          // Target bands & dotted target reference lines
           let bandsHtml = '';
           series.forEach(s => {
             const tVal = toNightMinutes(s.targetTime);
@@ -1848,22 +1978,65 @@
             const yMid = mapY(tVal);
             bandsHtml += `
               <rect x="${pad.left}" y="${yTop}" width="${plotW}" height="${Math.max(2, yBot - yTop)}" fill="${s.bandFill}" rx="3" />
-              <line x1="${pad.left}" y1="${yMid}" x2="${width - pad.right}" y2="${yMid}" stroke="${s.color}" stroke-opacity="0.75" stroke-width="1.25" stroke-dasharray="5 4" />
+              <line x1="${pad.left}" y1="${yMid}" x2="${width - pad.right}" y2="${yMid}" stroke="${s.color}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2 4" />
             `;
           });
 
           // X-axis labels
           const maxLabels = 7;
-          const labelStep = Math.max(1, Math.ceil(data.length / maxLabels));
           let xAxisHtml = '';
-          data.forEach((d, i) => {
-            if (i % labelStep === 0 || i === data.length - 1) {
-              const x = mapX(i);
-              xAxisHtml += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${formatShortDate(d.date)}</text>`;
+          if (useCalendarAxis) {
+            const labelStep = Math.max(1, Math.ceil(days / maxLabels));
+            const [sy, sm, sd] = currentStartIso.split('-').map(Number);
+            for (let dayIdx = 0; dayIdx < days; dayIdx++) {
+              if (dayIdx % labelStep === 0 || dayIdx === days - 1) {
+                const dt = new Date(sy, sm - 1, sd + dayIdx);
+                const x = mapDayX(dayIdx);
+                xAxisHtml += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${formatShortDate(getLocalDateISO(dt))}</text>`;
+              }
             }
-          });
+          } else {
+            const labelStep = Math.max(1, Math.ceil(data.length / maxLabels));
+            data.forEach((d, i) => {
+              if (i % labelStep === 0 || i === data.length - 1) {
+                const x = mapCurrentX(d, i);
+                xAxisHtml += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${formatShortDate(d.date)}</text>`;
+              }
+            });
+          }
 
-          // Lines & interactive markers
+          // Previous period dashed lines
+          let prevLinesHtml = '';
+          if (prevData.length > 0) {
+            series.forEach(s => {
+              let pathD = '';
+              let segmentOpen = false;
+              let pointCount = 0;
+              let lastPt = null;
+
+              prevData.forEach((d, i) => {
+                const val = toNightMinutes(d[s.key]);
+                if (val === null) {
+                  segmentOpen = false;
+                  return;
+                }
+                const x = mapPrevX(d, i);
+                const y = mapY(val);
+                pathD += `${segmentOpen ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)} `;
+                segmentOpen = true;
+                pointCount++;
+                lastPt = { x, y };
+              });
+
+              if (pathD && pointCount > 1) {
+                prevLinesHtml += `<path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="0.48" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" />`;
+              } else if (pointCount === 1 && lastPt) {
+                prevLinesHtml += `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="3.5" fill="none" stroke="${s.color}" stroke-opacity="0.6" stroke-width="1.8" stroke-dasharray="2 2" />`;
+              }
+            });
+          }
+
+          // Current period solid lines & interactive markers
           let linesHtml = '';
           let pointsHtml = '';
           series.forEach(s => {
@@ -1875,7 +2048,7 @@
                 segmentOpen = false;
                 return;
               }
-              const x = mapX(i);
+              const x = mapCurrentX(d, i);
               const y = mapY(val);
               pathD += `${segmentOpen ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)} `;
               segmentOpen = true;
@@ -1906,6 +2079,7 @@
               ${titleHtml}
               ${gridHtml}
               ${bandsHtml}
+              ${prevLinesHtml}
               ${linesHtml}
               ${pointsHtml}
               ${xAxisHtml}
@@ -1949,24 +2123,25 @@
 
         function renderCharts() {
           hideTooltip();
-          const filtered = getFilteredChartEntries();
+          const { current: filtered, previous, days, currentStartIso, prevStartIso } = getPeriodSlices();
+
+          if (legendPrevPeriod) {
+            legendPrevPeriod.classList.toggle('hidden', chartRange === 'all');
+          }
 
           if (entries.length === 0) {
             chartContainer.innerHTML = `
               <div class="chart-empty">
                 <div style="font-weight: 600; color: var(--text-primary);">No sleep data to graph yet</div>
                 <div style="font-size: 0.82rem; color: var(--text-secondary); max-width: 340px;">
-                  Use the <strong>Log Sleep Entry</strong> form above to record your sleep, or load 7 days of sample data to preview the chart.
+                  Use the <strong>Log Sleep Entry</strong> form above to record your sleep.
                 </div>
-                <button id="empty-sample-btn" type="button" class="btn-primary" style="margin-top: 4px;">Load 7-day sample data</button>
               </div>
             `;
-            const emptySampleBtn = document.getElementById('empty-sample-btn');
-            if (emptySampleBtn) emptySampleBtn.addEventListener('click', loadSampleData);
             return;
           }
 
-          if (filtered.length === 0) {
+          if (filtered.length === 0 && previous.length === 0) {
             chartContainer.innerHTML = `
               <div class="chart-empty">
                 <div style="font-size: 0.85rem; color: var(--text-secondary);">
@@ -1990,22 +2165,30 @@
             bandFill: 'rgba(52, 211, 153, 0.14)'
           };
 
+          const chartOpts = {
+            data: filtered,
+            prevData: previous,
+            days,
+            currentStartIso,
+            prevStartIso
+          };
+
           if (chartView === 'combined') {
             chartContainer.innerHTML = buildSvgChart({
-              data: filtered,
+              ...chartOpts,
               series: [bedSeries, wakeSeries],
               height: 270,
               title: ''
             });
           } else {
             const bedSvg = buildSvgChart({
-              data: filtered,
+              ...chartOpts,
               series: [bedSeries],
               height: 175,
               title: `Bed Time (Target: ${formatTimeDisplay(targets.bedTime)} ±${targets.graceMinutes}m)`
             });
             const wakeSvg = buildSvgChart({
-              data: filtered,
+              ...chartOpts,
               series: [wakeSeries],
               height: 175,
               title: `Wake Time (Target: ${formatTimeDisplay(targets.wakeTime)} ±${targets.graceMinutes}m)`
@@ -2192,20 +2375,9 @@
           btn.addEventListener('click', () => {
             chartRange = btn.dataset.chartRange;
             chartRangeBtns.forEach(b => b.classList.toggle('active-subtle', b.dataset.chartRange === chartRange));
+            renderStats();
             renderCharts();
           });
-        });
-
-        toolbarSampleBtn.addEventListener('click', () => {
-          if (entries.length === 0) {
-            loadSampleData();
-          } else {
-            openConfirmModal(
-              'Load Sample Data',
-              'This will replace your current entries with 7 days of sample sleep logs. Continue?',
-              loadSampleData
-            );
-          }
         });
 
         document.addEventListener('click', (e) => {
