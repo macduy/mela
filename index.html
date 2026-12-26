@@ -850,24 +850,95 @@
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .history-top {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .history-top-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
     .history-date {
       font-weight: 600;
       font-size: 0.92rem;
       color: var(--text-primary);
+    }
+
+    .history-menu-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .history-menu-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .history-menu-btn:hover,
+    .history-menu-btn[aria-expanded="true"] {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-primary);
+    }
+
+    .history-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      min-width: 128px;
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: var(--shadow-float);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+
+    .history-menu-item:hover {
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .history-menu-item.danger {
+      color: var(--rose);
+    }
+
+    .history-menu-item.danger:hover {
+      background: var(--rose-soft);
     }
 
     .history-metrics {
@@ -900,16 +971,6 @@
       padding: 7px 10px;
       border-radius: var(--radius-sm);
       border-left: 2px solid var(--border-strong);
-    }
-
-    .history-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(35, 45, 66, 0.65);
     }
 
     .action-group {
@@ -2263,14 +2324,34 @@
           const startIdx = (historyPage - 1) * HISTORY_PAGE_SIZE;
           const pageItems = sortedDesc.slice(startIdx, startIdx + HISTORY_PAGE_SIZE);
 
+          const closeAllHistoryMenus = () => {
+            historyContainer.querySelectorAll('.history-menu').forEach(m => m.classList.add('hidden'));
+            historyContainer.querySelectorAll('.history-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+          };
+
           historyContainer.innerHTML = pageItems.map(entry => {
             const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
             const ev = evaluateEntry(entry);
             return `
               <article class="history-item">
                 <div class="history-top">
-                  <span class="history-date">${formatDateDisplay(entry.date)}</span>
-                  <span class="badge ${ev.badgeClass}">${ev.label}</span>
+                  <div class="history-top-left">
+                    <span class="history-date">${formatDateDisplay(entry.date)}</span>
+                    <span class="badge ${ev.badgeClass}">${ev.label}</span>
+                  </div>
+                  <div class="history-menu-wrap">
+                    <button type="button" class="history-menu-btn" aria-label="Entry actions" aria-haspopup="menu" aria-expanded="false">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="12" cy="5" r="2"></circle>
+                        <circle cx="12" cy="12" r="2"></circle>
+                        <circle cx="12" cy="19" r="2"></circle>
+                      </svg>
+                    </button>
+                    <div class="history-menu hidden" role="menu">
+                      <button type="button" class="history-menu-item row-edit-btn" role="menuitem" data-id="${entry.id}">Edit</button>
+                      <button type="button" class="history-menu-item danger row-delete-btn" role="menuitem" data-id="${entry.id}">Delete</button>
+                    </div>
+                  </div>
                 </div>
                 <div class="history-metrics">
                   <span class="metric-chip bed">Bed: <strong>${formatTimeDisplay(entry.bedTime)}</strong></span>
@@ -2278,17 +2359,6 @@
                   <span class="metric-chip">Duration: <strong>${formatDuration(dur)}</strong></span>
                 </div>
                 ${entry.note ? `<div class="history-note">${escapeHtml(entry.note)}</div>` : ''}
-                <div class="history-actions">
-                  <label class="switch-label" style="font-size: 0.78rem; color: var(--text-secondary);">
-                    <input type="checkbox" class="switch-input row-planned-toggle" data-id="${entry.id}" ${entry.plannedLate ? 'checked' : ''} />
-                    <span class="switch-track" style="transform: scale(0.85); transform-origin: left;"></span>
-                    <span>Planned late</span>
-                  </label>
-                  <div class="action-group">
-                    <button type="button" class="btn-secondary row-edit-btn" data-id="${entry.id}">Edit</button>
-                    <button type="button" class="btn-danger row-delete-btn" data-id="${entry.id}">Delete</button>
-                  </div>
-                </div>
               </article>
             `;
           }).join('');
@@ -2333,21 +2403,24 @@
             }
           }
 
-          // Bind row actions
-          historyContainer.querySelectorAll('.row-planned-toggle').forEach(toggle => {
-            toggle.addEventListener('change', () => {
-              const item = entries.find(e => e.id === toggle.dataset.id);
-              if (!item) return;
-              item.plannedLate = toggle.checked;
-              item.updatedAt = Date.now();
-              saveEntries();
-              renderAll();
-              showToast(item.plannedLate ? 'Marked as planned late night.' : 'Removed planned late flag.');
+          // Bind row three-dots menus & actions
+          historyContainer.querySelectorAll('.history-menu-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const menu = btn.nextElementSibling;
+              const isOpen = menu && !menu.classList.contains('hidden');
+              closeAllHistoryMenus();
+              if (menu && !isOpen) {
+                menu.classList.remove('hidden');
+                btn.setAttribute('aria-expanded', 'true');
+              }
             });
           });
 
           historyContainer.querySelectorAll('.row-edit-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              closeAllHistoryMenus();
               const item = entries.find(e => e.id === btn.dataset.id);
               if (!item) return;
               populateFormFromEntry(item, true);
@@ -2356,7 +2429,9 @@
           });
 
           historyContainer.querySelectorAll('.row-delete-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              closeAllHistoryMenus();
               const item = entries.find(e => e.id === btn.dataset.id);
               if (!item) return;
               openConfirmModal(
@@ -2459,6 +2534,10 @@
 
         document.addEventListener('click', (e) => {
           if (!e.target.closest('.chart-point')) hideTooltip();
+          if (!e.target.closest('.history-menu-wrap')) {
+            historyContainer.querySelectorAll('.history-menu').forEach(m => m.classList.add('hidden'));
+            historyContainer.querySelectorAll('.history-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+          }
         });
 
         cancelEditBtn.addEventListener('click', () => {
