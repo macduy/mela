@@ -11,6 +11,7 @@ self.addEventListener('push', (event) => {
     title: 'Mela',
     body: 'Time to check your sleep routine.',
     tag: 'mela-reminder',
+    action: null,
     url: './'
   };
 
@@ -29,19 +30,27 @@ self.addEventListener('push', (event) => {
       badge: './favicon.png',
       tag: data.tag,
       renotify: true,
-      data: { url: data.url || './' }
+      data: {
+        url: data.url || './',
+        action: data.action || null
+      }
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  const notifData = event.notification.data || {};
+  const targetUrl = notifData.url || './';
+  const action = notifData.action || null;
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ('focus' in client) {
+          if (action) {
+            client.postMessage({ type: 'mela-notification-action', action });
+          }
           return client.focus();
         }
       }

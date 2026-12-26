@@ -3145,6 +3145,24 @@
           updatePushUI();
         }
 
+        function handleNotificationAction(action) {
+          if (action === 'bed') {
+            handleGoingToBedNow();
+            entryFormCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (action === 'wake') {
+            handleWakingUpNow();
+            entryFormCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'mela-notification-action') {
+              handleNotificationAction(event.data.action);
+            }
+          });
+        }
+
         /* ---------------- Bootstrap ---------------- */
         loadData();
         resetForm();
@@ -3152,6 +3170,14 @@
         setInterval(updateClockHint, 30000);
         renderAll();
         initPushNotifications();
+
+        const initialAction = new URLSearchParams(window.location.search).get('action');
+        if (initialAction === 'bed' || initialAction === 'wake') {
+          handleNotificationAction(initialAction);
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+        }
       });
     })();
   </script>

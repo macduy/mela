@@ -83,9 +83,10 @@ export async function runScheduledCheck(env, now = new Date()) {
         config.subscription,
         {
           title: 'Mela — Time for Bed',
-          body: `Your target bedtime (${formatDisplayTime(config.bedTime, config.timeFormat)}) is now. Tap to log bedtime.`,
+          body: `Your target bedtime (${formatDisplayTime(config.bedTime, config.timeFormat)}) is now. Tap to prefill bedtime.`,
           tag: `mela-bed-${dateStr}`,
-          url: 'https://macduy.github.io/mela/'
+          action: 'bed',
+          url: 'https://macduy.github.io/mela/?action=bed'
         },
         env
       );
@@ -109,9 +110,10 @@ export async function runScheduledCheck(env, now = new Date()) {
         config.subscription,
         {
           title: 'Mela — Good Morning',
-          body: `Your target wake time (${formatDisplayTime(config.wakeTime, config.timeFormat)}) is now. Tap to log wake time.`,
+          body: `Your target wake time (${formatDisplayTime(config.wakeTime, config.timeFormat)}) is now. Tap to prefill wake time.`,
           tag: `mela-wake-${dateStr}`,
-          url: 'https://macduy.github.io/mela/'
+          action: 'wake',
+          url: 'https://macduy.github.io/mela/?action=wake'
         },
         env
       );
