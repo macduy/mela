@@ -1,0 +1,15 @@
+name = "mela-push"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+ALLOWED_ORIGIN = "https://macduy.github.io"
+VAPID_SUBJECT = "mailto:mela-notifications@example.com"
+
+# After running `npx wrangler kv namespace create MELA_KV`, paste the returned id below:
+[[kv_namespaces]]
+binding = "MELA_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

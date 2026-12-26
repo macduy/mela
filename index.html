@@ -934,6 +934,60 @@
       justify-content: flex-end;
       gap: 10px;
     }
+
+    .notifications-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .notifications-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .notifications-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .push-status-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .push-status-pill.active {
+      background: rgba(52, 211, 153, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .push-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .push-hint {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
   </style>
 </head>
 <body>
@@ -992,6 +1046,24 @@
       </div>
       <div class="form-footer" style="justify-content: flex-end;">
         <button id="save-settings-btn" type="button" class="btn-primary">Save Settings</button>
+      </div>
+
+      <div class="notifications-section">
+        <div class="notifications-header">
+          <h3 class="notifications-title">Push Notifications (Bedtime &amp; Wake)</h3>
+          <span id="push-status-pill" class="push-status-pill">Off</span>
+        </div>
+        <div class="field">
+          <label for="push-worker-url">Cloudflare Worker URL</label>
+          <input id="push-worker-url" type="url" class="input-control" placeholder="https://mela-push.your-subdomain.workers.dev" autocomplete="off" />
+        </div>
+        <div class="push-controls-row">
+          <button id="toggle-push-btn" type="button" class="btn-primary">Enable Notifications</button>
+          <button id="test-push-btn" type="button" class="btn-secondary hidden">Send Test</button>
+        </div>
+        <p id="push-hint" class="push-hint">
+          Sends background notifications at your configured bedtime and wake time. On iOS, open Mela from your Home Screen first.
+        </p>
       </div>
     </section>
 
@@ -2040,6 +2112,7 @@
           updateClockHint();
           renderAll();
           showToast('Target settings saved.');
+          syncPushScheduleIfEnabled();
         });
 
         chartViewBtns.forEach(btn => {
@@ -2192,12 +2265,318 @@
           if (typeof cb === 'function') cb();
         });
 
+        /* ---------------- Push Notifications (Cloudflare Worker) ---------------- */
+        const STORAGE_PUSH_KEY = 'mela_push_settings_v1';
+        const pushWorkerUrlInput = document.getElementById('push-worker-url');
+        const togglePushBtn = document.getElementById('toggle-push-btn');
+        const testPushBtn = document.getElementById('test-push-btn');
+        const pushStatusPill = document.getElementById('push-status-pill');
+        const pushHint = document.getElementById('push-hint');
+
+        let pushState = { workerUrl: '', enabled: false };
+        let swRegistration = null;
+
+        function loadPushState() {
+          try {
+            const raw = safeStorage.getItem(STORAGE_PUSH_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              pushState = {
+                workerUrl: typeof parsed.workerUrl === 'string' ? parsed.workerUrl : '',
+                enabled: Boolean(parsed.enabled)
+              };
+            }
+          } catch (err) {
+            pushState = { workerUrl: '', enabled: false };
+          }
+          if (pushWorkerUrlInput) {
+            pushWorkerUrlInput.value = pushState.workerUrl;
+          }
+        }
+
+        function savePushState() {
+          safeStorage.setItem(STORAGE_PUSH_KEY, JSON.stringify(pushState));
+        }
+
+        function normalizeWorkerUrl(rawUrl) {
+          return String(rawUrl || '').trim().replace(/\/+$/, '');
+        }
+
+        function urlBase64ToUint8Array(base64String) {
+          const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+          const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+          const rawData = window.atob(base64);
+          const outputArray = new Uint8Array(rawData.length);
+          for (let i = 0; i < rawData.length; i++) {
+            outputArray[i] = rawData.charCodeAt(i);
+          }
+          return outputArray;
+        }
+
+        function isPushSupported() {
+          return (
+            'serviceWorker' in navigator &&
+            'PushManager' in window &&
+            'Notification' in window
+          );
+        }
+
+        function isIOSBrowserNotStandalone() {
+          const ua = navigator.userAgent || '';
+          const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+          return isIOS && !isStandalone;
+        }
+
+        function updatePushUI() {
+          if (!pushStatusPill || !togglePushBtn || !testPushBtn || !pushHint) return;
+
+          if (isIOSBrowserNotStandalone()) {
+            pushStatusPill.textContent = 'Add to Home Screen';
+            pushStatusPill.classList.remove('active');
+            togglePushBtn.textContent = 'Enable Notifications';
+            togglePushBtn.className = 'btn-primary';
+            testPushBtn.classList.add('hidden');
+            pushHint.textContent = 'On iOS, tap Share → Add to Home Screen, then open Mela from your Home Screen to enable push notifications.';
+            return;
+          }
+
+          if (!isPushSupported()) {
+            pushStatusPill.textContent = 'Unsupported';
+            pushStatusPill.classList.remove('active');
+            togglePushBtn.disabled = true;
+            testPushBtn.classList.add('hidden');
+            pushHint.textContent = 'This browser does not support Web Push notifications.';
+            return;
+          }
+
+          if (pushState.enabled) {
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+            pushStatusPill.textContent = 'Enabled';
+            pushStatusPill.classList.add('active');
+            togglePushBtn.textContent = 'Disable Notifications';
+            togglePushBtn.className = 'btn-secondary';
+            testPushBtn.classList.remove('hidden');
+            pushHint.textContent = `Scheduled for ${formatClock(targets.bedTime)} bed & ${formatClock(targets.wakeTime)} wake (${tz}).`;
+          } else {
+            pushStatusPill.textContent = 'Off';
+            pushStatusPill.classList.remove('active');
+            togglePushBtn.textContent = 'Enable Notifications';
+            togglePushBtn.className = 'btn-primary';
+            testPushBtn.classList.add('hidden');
+            pushHint.textContent = 'Sends background notifications at your configured bedtime and wake time via your Cloudflare Worker.';
+          }
+        }
+
+        async function registerServiceWorker() {
+          if (!('serviceWorker' in navigator)) return null;
+          try {
+            swRegistration = await navigator.serviceWorker.register('./sw.js');
+            await navigator.serviceWorker.ready;
+            return swRegistration;
+          } catch (err) {
+            return null;
+          }
+        }
+
+        async function syncPushScheduleIfEnabled(existingSubscription) {
+          const workerUrl = normalizeWorkerUrl(pushWorkerUrlInput ? pushWorkerUrlInput.value : pushState.workerUrl);
+          if (!pushState.enabled || !workerUrl) return;
+
+          try {
+            const reg = swRegistration || (await registerServiceWorker());
+            if (!reg) return;
+            const sub = existingSubscription || (await reg.pushManager.getSubscription());
+            if (!sub) return;
+
+            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+            const res = await fetch(`${workerUrl}/subscribe`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                subscription: sub.toJSON(),
+                bedTime: targets.bedTime,
+                wakeTime: targets.wakeTime,
+                timeFormat: targets.timeFormat,
+                timeZone,
+                enabled: true
+              })
+            });
+            if (!res.ok) throw new Error(`Worker responded with ${res.status}`);
+            updatePushUI();
+          } catch (err) {
+            showToast('Could not sync schedule to notification worker.');
+          }
+        }
+
+        async function enablePushNotifications() {
+          if (isIOSBrowserNotStandalone()) {
+            showToast('Open Mela from your iOS Home Screen first.');
+            return;
+          }
+          if (!isPushSupported()) {
+            showToast('Push notifications are not supported here.');
+            return;
+          }
+
+          const workerUrl = normalizeWorkerUrl(pushWorkerUrlInput.value);
+          if (!workerUrl) {
+            showToast('Enter your Cloudflare Worker URL first.');
+            pushWorkerUrlInput.focus();
+            return;
+          }
+
+          togglePushBtn.disabled = true;
+          togglePushBtn.textContent = 'Enabling...';
+
+          try {
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+              showToast('Notification permission was not granted.');
+              return;
+            }
+
+            const reg = swRegistration || (await registerServiceWorker());
+            if (!reg) throw new Error('Service Worker registration failed');
+
+            const keyRes = await fetch(`${workerUrl}/vapid-public-key`);
+            if (!keyRes.ok) throw new Error('Could not fetch VAPID public key from Worker');
+            const { publicKey } = await keyRes.json();
+            if (!publicKey) throw new Error('Worker returned an empty VAPID public key');
+
+            let sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+              sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(publicKey)
+              });
+            }
+
+            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+            const saveRes = await fetch(`${workerUrl}/subscribe`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                subscription: sub.toJSON(),
+                bedTime: targets.bedTime,
+                wakeTime: targets.wakeTime,
+                timeFormat: targets.timeFormat,
+                timeZone,
+                enabled: true
+              })
+            });
+            if (!saveRes.ok) throw new Error(`Worker save failed (${saveRes.status})`);
+
+            pushState = { workerUrl, enabled: true };
+            savePushState();
+            updatePushUI();
+            showToast('Bedtime & wake push notifications enabled!');
+          } catch (err) {
+            showToast(`Notification setup failed: ${err.message}`);
+          } finally {
+            togglePushBtn.disabled = false;
+            updatePushUI();
+          }
+        }
+
+        async function disablePushNotifications() {
+          const workerUrl = normalizeWorkerUrl(pushWorkerUrlInput.value || pushState.workerUrl);
+          togglePushBtn.disabled = true;
+          togglePushBtn.textContent = 'Disabling...';
+
+          try {
+            const reg = swRegistration || (await registerServiceWorker());
+            if (reg) {
+              const sub = await reg.pushManager.getSubscription();
+              if (sub) await sub.unsubscribe();
+            }
+            if (workerUrl) {
+              await fetch(`${workerUrl}/subscribe`, { method: 'DELETE' }).catch(() => {});
+            }
+            pushState.enabled = false;
+            savePushState();
+            showToast('Push notifications disabled.');
+          } finally {
+            togglePushBtn.disabled = false;
+            updatePushUI();
+          }
+        }
+
+        async function sendTestNotification() {
+          const workerUrl = normalizeWorkerUrl(pushWorkerUrlInput.value || pushState.workerUrl);
+          if (!workerUrl) {
+            showToast('Enter your Cloudflare Worker URL first.');
+            return;
+          }
+          testPushBtn.disabled = true;
+          testPushBtn.textContent = 'Sending...';
+          try {
+            const reg = swRegistration || (await registerServiceWorker());
+            const sub = reg ? await reg.pushManager.getSubscription() : null;
+            const res = await fetch(`${workerUrl}/test`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                subscription: sub ? sub.toJSON() : undefined,
+                bedTime: targets.bedTime,
+                wakeTime: targets.wakeTime,
+                timeFormat: targets.timeFormat
+              })
+            });
+            if (!res.ok) {
+              const data = await res.json().catch(() => ({}));
+              throw new Error(data.error || `HTTP ${res.status}`);
+            }
+            showToast('Test notification sent!');
+          } catch (err) {
+            showToast(`Test failed: ${err.message}`);
+          } finally {
+            testPushBtn.disabled = false;
+            testPushBtn.textContent = 'Send Test';
+          }
+        }
+
+        if (pushWorkerUrlInput) {
+          pushWorkerUrlInput.addEventListener('change', () => {
+            pushState.workerUrl = normalizeWorkerUrl(pushWorkerUrlInput.value);
+            savePushState();
+          });
+        }
+        if (togglePushBtn) {
+          togglePushBtn.addEventListener('click', () => {
+            if (pushState.enabled) {
+              disablePushNotifications();
+            } else {
+              enablePushNotifications();
+            }
+          });
+        }
+        if (testPushBtn) {
+          testPushBtn.addEventListener('click', sendTestNotification);
+        }
+
+        async function initPushNotifications() {
+          loadPushState();
+          if (isPushSupported()) {
+            const reg = await registerServiceWorker();
+            if (reg && pushState.enabled) {
+              const sub = await reg.pushManager.getSubscription();
+              if (!sub) {
+                pushState.enabled = false;
+                savePushState();
+              }
+            }
+          }
+          updatePushUI();
+        }
+
         /* ---------------- Bootstrap ---------------- */
         loadData();
         resetForm();
         updateClockHint();
         setInterval(updateClockHint, 30000);
         renderAll();
+        initPushNotifications();
       });
     })();
   </script>
