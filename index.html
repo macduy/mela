@@ -2267,13 +2267,14 @@
 
         /* ---------------- Push Notifications (Cloudflare Worker) ---------------- */
         const STORAGE_PUSH_KEY = 'mela_push_settings_v1';
+        const DEFAULT_PUSH_WORKER_URL = 'https://mela-push.macduy.workers.dev';
         const pushWorkerUrlInput = document.getElementById('push-worker-url');
         const togglePushBtn = document.getElementById('toggle-push-btn');
         const testPushBtn = document.getElementById('test-push-btn');
         const pushStatusPill = document.getElementById('push-status-pill');
         const pushHint = document.getElementById('push-hint');
 
-        let pushState = { workerUrl: '', enabled: false };
+        let pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false };
         let swRegistration = null;
 
         function loadPushState() {
@@ -2282,12 +2283,12 @@
             if (raw) {
               const parsed = JSON.parse(raw);
               pushState = {
-                workerUrl: typeof parsed.workerUrl === 'string' ? parsed.workerUrl : '',
+                workerUrl: (typeof parsed.workerUrl === 'string' && parsed.workerUrl.trim()) ? parsed.workerUrl : DEFAULT_PUSH_WORKER_URL,
                 enabled: Boolean(parsed.enabled)
               };
             }
           } catch (err) {
-            pushState = { workerUrl: '', enabled: false };
+            pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false };
           }
           if (pushWorkerUrlInput) {
             pushWorkerUrlInput.value = pushState.workerUrl;
