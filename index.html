@@ -1419,9 +1419,18 @@
           <h2 class="card-title">History</h2>
           <p class="card-subtitle">Newest first &bull; Stored locally on this device</p>
         </div>
-        <div class="action-group">
-          <button id="export-csv-btn" type="button" class="btn-secondary">Export CSV</button>
-          <button id="clear-all-btn" type="button" class="btn-danger">Clear All</button>
+        <div class="history-menu-wrap">
+          <button id="history-header-menu-btn" type="button" class="history-menu-btn" aria-label="History actions" aria-haspopup="menu" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="2"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <circle cx="12" cy="19" r="2"></circle>
+            </svg>
+          </button>
+          <div id="history-header-menu" class="history-menu hidden" role="menu">
+            <button id="export-csv-btn" type="button" class="history-menu-item" role="menuitem">Export CSV</button>
+            <button id="clear-all-btn" type="button" class="history-menu-item danger" role="menuitem">Clear All</button>
+          </div>
         </div>
       </div>
       <div id="history-container" class="history-list"></div>
@@ -2542,11 +2551,33 @@
           });
         });
 
+        const closeHistoryHeaderMenu = () => {
+          const menu = document.getElementById('history-header-menu');
+          const btn = document.getElementById('history-header-menu-btn');
+          if (menu) menu.classList.add('hidden');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        };
+
+        const historyHeaderMenuBtn = document.getElementById('history-header-menu-btn');
+        if (historyHeaderMenuBtn) {
+          historyHeaderMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = document.getElementById('history-header-menu');
+            const isOpen = menu && !menu.classList.contains('hidden');
+            document.querySelectorAll('.history-menu').forEach(m => m.classList.add('hidden'));
+            document.querySelectorAll('.history-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            if (menu && !isOpen) {
+              menu.classList.remove('hidden');
+              historyHeaderMenuBtn.setAttribute('aria-expanded', 'true');
+            }
+          });
+        }
+
         document.addEventListener('click', (e) => {
           if (!e.target.closest('.chart-point')) hideTooltip();
           if (!e.target.closest('.history-menu-wrap')) {
-            historyContainer.querySelectorAll('.history-menu').forEach(m => m.classList.add('hidden'));
-            historyContainer.querySelectorAll('.history-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            document.querySelectorAll('.history-menu').forEach(m => m.classList.add('hidden'));
+            document.querySelectorAll('.history-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
           }
         });
 
@@ -2605,7 +2636,9 @@
           showToast('Sleep entry saved.');
         });
 
-        exportCsvBtn.addEventListener('click', () => {
+        exportCsvBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeHistoryHeaderMenu();
           if (entries.length === 0) {
             showToast('No entries to export.');
             return;
@@ -2640,7 +2673,9 @@
           showToast('Exported sleep history to CSV.');
         });
 
-        clearAllBtn.addEventListener('click', () => {
+        clearAllBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeHistoryHeaderMenu();
           if (entries.length === 0) {
             showToast('History is already empty.');
             return;
