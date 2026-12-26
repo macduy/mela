@@ -226,32 +226,31 @@
     }
 
     /* ==========================================================================
-       Active Sleep Status Banner
+       In-Progress Pill & Pulse Dot (Merged into Log Sleep Entry Card)
        ========================================================================== */
-    .active-banner {
+    .form-title-row {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 15px 16px;
-      border-radius: var(--radius-md);
-      border: 1.5px solid transparent;
-      background:
-        linear-gradient(135deg, #273463 0%, #3730a3 55%, #233252 100%) padding-box,
-        linear-gradient(135deg, rgba(165, 180, 252, 0.85), rgba(254, 243, 199, 0.45), rgba(110, 231, 183, 0.65)) border-box;
-      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.24);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .active-banner-left {
-      display: flex;
+    .in-progress-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(129, 140, 248, 0.28);
+      border: 1px solid rgba(199, 210, 254, 0.45);
     }
 
     .pulse-dot {
-      width: 10px;
-      height: 10px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #c7d2fe;
       box-shadow: 0 0 0 0 rgba(199, 210, 254, 0.75);
@@ -261,55 +260,8 @@
 
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(199, 210, 254, 0.7); }
-      70% { box-shadow: 0 0 0 8px rgba(199, 210, 254, 0); }
+      70% { box-shadow: 0 0 0 6px rgba(199, 210, 254, 0); }
       100% { box-shadow: 0 0 0 0 rgba(199, 210, 254, 0); }
-    }
-
-    .active-banner-text {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #ffffff;
-    }
-
-    .active-banner-sub {
-      font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.82);
-    }
-
-    .active-banner .btn-secondary {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.28);
-      color: #ffffff;
-    }
-
-    .active-banner .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-
-    .active-banner-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      width: 100%;
-    }
-
-    .banner-btn {
-      padding: 10px 10px;
-      font-size: 0.82rem;
-      gap: 6px;
-    }
-
-    @media (min-width: 600px) {
-      .active-banner-actions {
-        width: auto;
-        display: flex;
-        align-items: center;
-      }
-      .banner-btn {
-        width: auto;
-        padding: 10px 14px;
-        font-size: 0.84rem;
-      }
     }
 
     /* ==========================================================================
@@ -419,10 +371,38 @@
        ========================================================================== */
     #entry-form-card {
       background:
-        radial-gradient(circle at 12% 8%, rgba(129, 140, 248, 0.28) 0%, transparent 52%),
-        radial-gradient(circle at 90% 95%, rgba(52, 211, 153, 0.14) 0%, transparent 48%),
-        linear-gradient(145deg, #1d2547 0%, #151c33 52%, #111726 100%);
-      border-color: rgba(129, 140, 248, 0.34);
+        radial-gradient(circle at 12% 8%, rgba(129, 140, 248, 0.22) 0%, transparent 50%),
+        radial-gradient(circle at 90% 95%, rgba(52, 211, 153, 0.1) 0%, transparent 48%),
+        linear-gradient(145deg, #19203b 0%, #141a2e 52%, #111726 100%);
+      border: 1.5px solid rgba(129, 140, 248, 0.26);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    #entry-form-card.is-in-progress {
+      border: 1.5px solid transparent;
+      background:
+        linear-gradient(145deg, #273463 0%, #3730a3 55%, #233252 100%) padding-box,
+        linear-gradient(135deg, rgba(165, 180, 252, 0.85), rgba(254, 243, 199, 0.45), rgba(110, 231, 183, 0.65)) border-box;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.24);
+    }
+
+    #entry-form-card.is-in-progress .card-title {
+      color: #ffffff;
+    }
+
+    #entry-form-card.is-in-progress .card-subtitle {
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    #entry-form-card.has-unsaved {
+      border: 1.5px solid rgba(251, 191, 36, 0.78);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), var(--shadow-card);
+    }
+
+    #entry-form-card.is-in-progress.has-unsaved {
+      background: linear-gradient(145deg, #273463 0%, #3730a3 55%, #233252 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.82);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.32), 0 8px 24px rgba(79, 70, 229, 0.24);
     }
 
     .quick-log-grid {
@@ -1325,45 +1305,18 @@
       </div>
     </section>
 
-    <!-- Active In-Progress Sleep Banner -->
-    <div id="active-sleep-banner" class="active-banner hidden" role="status" aria-live="polite">
-      <div class="active-banner-left">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        <div>
-          <div id="active-banner-title" class="active-banner-text">Sleep session in progress</div>
-          <div id="active-banner-sub" class="active-banner-sub">Tap "Waking Up Now" in the morning to prefill &amp; complete</div>
-        </div>
-      </div>
-      <div class="active-banner-actions">
-        <button id="banner-bed-btn" type="button" class="btn-quick btn-quick-bed banner-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-          <span>Update Bed Time</span>
-        </button>
-        <button id="banner-wake-btn" type="button" class="btn-quick btn-quick-wake banner-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
-          <span>Waking Up Now</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Log Sleep Entry Form (with Quick-Prefill Buttons) -->
+    <!-- Log Sleep Entry Form (Merged In-Progress & Quick-Prefill) -->
     <section id="entry-form-card" class="card" aria-label="Log Sleep Entry Form">
       <div class="card-header">
         <div>
-          <h2 id="form-heading" class="card-title">Log Sleep Entry</h2>
-          <p class="card-subtitle">Use quick buttons to prefill current time, or enter manually</p>
+          <div class="form-title-row">
+            <h2 id="form-heading" class="card-title">Log Sleep Entry</h2>
+            <span id="in-progress-pill" class="in-progress-pill hidden">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span>In progress</span>
+            </span>
+          </div>
+          <p id="form-subtitle" class="card-subtitle">Use quick buttons to prefill current time, or enter manually</p>
         </div>
         <div class="action-group">
           <span id="quick-clock-hint" style="font-size: 0.78rem; color: var(--text-muted);"></span>
@@ -1379,7 +1332,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
-          <span>In Bed Now</span>
+          <span id="btn-bed-now-label">In Bed Now</span>
         </button>
         <button id="btn-wake-now" type="button" class="btn-quick btn-quick-wake">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1779,14 +1732,12 @@
         const settingFormat = document.getElementById('setting-format');
         const saveSettingsBtn = document.getElementById('save-settings-btn');
 
-        const activeBanner = document.getElementById('active-sleep-banner');
-        const activeBannerTitle = document.getElementById('active-banner-title');
-        const activeBannerSub = document.getElementById('active-banner-sub');
-        const bannerWakeBtn = document.getElementById('banner-wake-btn');
-
         const btnBedNow = document.getElementById('btn-bed-now');
+        const btnBedNowLabel = document.getElementById('btn-bed-now-label');
         const btnWakeNow = document.getElementById('btn-wake-now');
         const quickClockHint = document.getElementById('quick-clock-hint');
+        const inProgressPill = document.getElementById('in-progress-pill');
+        const formSubtitle = document.getElementById('form-subtitle');
 
         const statAvgBed = document.getElementById('stat-avg-bed');
         const statAvgWake = document.getElementById('stat-avg-wake');
@@ -1883,7 +1834,65 @@
           inputEl.classList.add(className);
         }
 
-        function resetForm() {
+        let savedFormSnapshot = null;
+
+        function getCurrentFormValues() {
+          return {
+            id: editingIdInput.value || '',
+            date: entryDateInput.value || '',
+            bedTime: entryBedInput.value || '',
+            wakeTime: entryWakeInput.value || '',
+            note: entryNoteInput.value || '',
+            plannedLate: Boolean(entryPlannedInput.checked)
+          };
+        }
+
+        function captureFormSnapshot() {
+          savedFormSnapshot = getCurrentFormValues();
+          updateUnsavedState();
+        }
+
+        function updateUnsavedState() {
+          if (!savedFormSnapshot) {
+            entryFormCard.classList.remove('has-unsaved');
+            return;
+          }
+          const cur = getCurrentFormValues();
+          const dirty =
+            cur.date !== savedFormSnapshot.date ||
+            cur.bedTime !== savedFormSnapshot.bedTime ||
+            cur.wakeTime !== savedFormSnapshot.wakeTime ||
+            cur.note !== savedFormSnapshot.note ||
+            cur.plannedLate !== savedFormSnapshot.plannedLate;
+          entryFormCard.classList.toggle('has-unsaved', dirty);
+        }
+
+        function isEntryInProgress(entry) {
+          return Boolean(entry && entry.bedTime && !entry.wakeTime);
+        }
+
+        function applyIdleCardUI() {
+          entryFormCard.classList.remove('is-in-progress');
+          if (inProgressPill) inProgressPill.classList.add('hidden');
+          if (btnBedNowLabel) btnBedNowLabel.textContent = 'In Bed Now';
+          if (formSubtitle) formSubtitle.textContent = 'Use quick buttons to prefill current time, or enter manually';
+        }
+
+        function applyInProgressCardUI(entry) {
+          entryFormCard.classList.add('is-in-progress');
+          if (inProgressPill) inProgressPill.classList.remove('hidden');
+          if (btnBedNowLabel) btnBedNowLabel.textContent = 'Update Bed Time';
+          if (formSubtitle) {
+            formSubtitle.textContent = `Bedtime logged at ${formatTimeDisplay(entry.bedTime)} • Tap "Waking Up Now" in the morning & Save`;
+          }
+        }
+
+        function resetForm(forceBlank = false) {
+          const openEntry = forceBlank ? null : getOpenEntry();
+          if (openEntry) {
+            populateFormFromEntry(openEntry, true);
+            return;
+          }
           editingIdInput.value = '';
           entryDateInput.value = getLocalDateISO();
           entryBedInput.value = '';
@@ -1893,7 +1902,9 @@
           formHeading.textContent = 'Log Sleep Entry';
           saveEntryBtn.textContent = 'Save Entry';
           editingIndicator.classList.add('hidden');
+          applyIdleCardUI();
           updateFormDurationPreview();
+          captureFormSnapshot();
         }
 
         function populateFormFromEntry(entry, isEditing) {
@@ -1903,16 +1914,27 @@
           entryWakeInput.value = entry.wakeTime || '';
           entryNoteInput.value = entry.note || '';
           entryPlannedInput.checked = Boolean(entry.plannedLate);
-          if (isEditing) {
+
+          const isOpen = isEditing && isEntryInProgress(entry);
+          if (isOpen) {
+            formHeading.textContent = 'Log Sleep Entry';
+            saveEntryBtn.textContent = 'Save Entry';
+            editingIndicator.classList.add('hidden');
+            applyInProgressCardUI(entry);
+          } else if (isEditing) {
             formHeading.textContent = 'Edit Sleep Entry';
             saveEntryBtn.textContent = 'Update Entry';
             editingIndicator.classList.remove('hidden');
+            applyIdleCardUI();
+            if (btnBedNowLabel) btnBedNowLabel.textContent = 'Update Bed Time';
           } else {
             formHeading.textContent = 'Log Sleep Entry';
             saveEntryBtn.textContent = 'Save Entry';
             editingIndicator.classList.add('hidden');
+            applyIdleCardUI();
           }
           updateFormDurationPreview();
+          captureFormSnapshot();
         }
 
         function getOpenEntry() {
@@ -1938,12 +1960,15 @@
           }
           entryBedInput.value = nowHHMM;
           updateFormDurationPreview();
+          updateUnsavedState();
           flashInput(entryBedInput, 'input-flash-bed');
           saveEntryBtn.focus();
           showToast(
-            isAfterMidnight
-              ? 'Prefilled Bed Time (assigned to last night) — review and click Save'
-              : 'Prefilled Bed Time — review and click Save'
+            editingIdInput.value
+              ? 'Updated Bed Time — click Save to apply'
+              : (isAfterMidnight
+                ? 'Prefilled Bed Time (assigned to last night) — review and click Save'
+                : 'Prefilled Bed Time — review and click Save')
           );
         }
 
@@ -1953,15 +1978,8 @@
           const nowHHMM = getLocalTimeHHMM(now);
 
           const openEntry = getOpenEntry();
-          if (openEntry) {
+          if (openEntry && editingIdInput.value !== openEntry.id) {
             populateFormFromEntry(openEntry, true);
-            entryWakeInput.value = nowHHMM;
-            updateFormDurationPreview();
-            flashInput(entryWakeInput, 'input-flash-wake');
-            entryFormCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            saveEntryBtn.focus();
-            showToast('Loaded open sleep entry & prefilled Wake Time — click Save to finish');
-            return;
           }
 
           if (!entryDateInput.value) {
@@ -1969,12 +1987,13 @@
           }
           entryWakeInput.value = nowHHMM;
           updateFormDurationPreview();
+          updateUnsavedState();
           flashInput(entryWakeInput, 'input-flash-wake');
           saveEntryBtn.focus();
-          showToast('Prefilled Wake Time — review and click Save');
+          showToast('Prefilled Wake Time — click Save to finish');
         }
 
-        /* ---------------- Rendering: Header, Banner, Stats ---------------- */
+        /* ---------------- Rendering: Header, Card State, Stats ---------------- */
         function renderHeaderAndSettings() {
           headerSubtitle.textContent = `Target: ${formatTimeDisplay(targets.bedTime)} bed • ${formatTimeDisplay(targets.wakeTime)} wake (±${targets.graceMinutes}m)`;
           settingBed.value = targets.bedTime;
@@ -1987,13 +2006,23 @@
 
         function renderActiveBanner() {
           const openEntry = getOpenEntry();
-          if (!openEntry) {
-            activeBanner.classList.add('hidden');
-            return;
+          const currentEditId = editingIdInput.value;
+          const editingHistorical =
+            Boolean(currentEditId) &&
+            (!openEntry || currentEditId !== openEntry.id);
+
+          if (editingHistorical) return;
+
+          if (openEntry) {
+            if (currentEditId !== openEntry.id) {
+              populateFormFromEntry(openEntry, true);
+            } else {
+              applyInProgressCardUI(openEntry);
+              editingIndicator.classList.add('hidden');
+            }
+          } else {
+            applyIdleCardUI();
           }
-          activeBanner.classList.remove('hidden');
-          activeBannerTitle.textContent = `In progress — Bedtime logged at ${formatTimeDisplay(openEntry.bedTime)}`;
-          activeBannerSub.textContent = `${formatDateDisplay(openEntry.date)}${openEntry.plannedLate ? ' • Planned late night' : ''}`;
         }
 
         function isoDayOffset(startIso, dateIso) {
@@ -2586,33 +2615,21 @@
         /* ---------------- Event Listeners ---------------- */
         btnBedNow.addEventListener('click', handleGoingToBedNow);
         btnWakeNow.addEventListener('click', handleWakingUpNow);
-        const bannerBedBtn = document.getElementById('banner-bed-btn');
-        if (bannerBedBtn) {
-          bannerBedBtn.addEventListener('click', () => {
-            const openEntry = getOpenEntry();
-            if (!openEntry) return;
-            const nowHHMM = getLocalTimeHHMM(new Date());
-            openEntry.bedTime = nowHHMM;
-            openEntry.updatedAt = Date.now();
-            if (editingIdInput.value === openEntry.id) {
-              entryBedInput.value = nowHHMM;
-              updateFormDurationPreview();
-            }
-            saveEntries();
-            renderAll();
-            showToast(`Updated bedtime to ${formatTimeDisplay(nowHHMM)}.`);
-          });
-        }
-        bannerWakeBtn.addEventListener('click', handleWakingUpNow);
 
-        entryBedInput.addEventListener('input', updateFormDurationPreview);
-        entryBedInput.addEventListener('change', updateFormDurationPreview);
-        entryWakeInput.addEventListener('input', updateFormDurationPreview);
-        entryWakeInput.addEventListener('change', updateFormDurationPreview);
+        entryDateInput.addEventListener('input', updateUnsavedState);
+        entryDateInput.addEventListener('change', updateUnsavedState);
+        entryBedInput.addEventListener('input', () => { updateFormDurationPreview(); updateUnsavedState(); });
+        entryBedInput.addEventListener('change', () => { updateFormDurationPreview(); updateUnsavedState(); });
+        entryWakeInput.addEventListener('input', () => { updateFormDurationPreview(); updateUnsavedState(); });
+        entryWakeInput.addEventListener('change', () => { updateFormDurationPreview(); updateUnsavedState(); });
+        entryNoteInput.addEventListener('input', updateUnsavedState);
+        entryNoteInput.addEventListener('change', updateUnsavedState);
+        entryPlannedInput.addEventListener('change', updateUnsavedState);
 
         resetFormBtn.addEventListener('click', () => {
+          const hasOpen = Boolean(getOpenEntry());
           resetForm();
-          showToast('Form cleared.');
+          showToast(hasOpen ? 'Reverted unsaved changes.' : 'Form cleared.');
         });
 
         toggleSettingsBtn.addEventListener('click', () => {
