@@ -770,10 +770,9 @@
 
     .band-swatch {
       width: 16px;
-      height: 9px;
-      border-radius: 2px;
-      background: var(--indigo-soft);
-      border: 1px dashed var(--indigo);
+      height: 10px;
+      border-radius: 3px;
+      background: rgba(129, 140, 248, 0.28);
       display: inline-block;
     }
 
@@ -1921,7 +1920,7 @@
         /* ---------------- Rendering: Pure-SVG Sleep Trends Line Graph ---------------- */
         function buildSvgChart({ data, prevData = [], days = null, currentStartIso = null, prevStartIso = null, series, height, title }) {
           const width = 700;
-          const pad = { top: title ? 28 : 16, right: 20, bottom: 32, left: 70 };
+          const pad = { top: title ? 38 : 20, right: 24, bottom: 42, left: 96 };
           const plotW = width - pad.left - pad.right;
           const plotH = height - pad.top - pad.bottom;
           const grace = Number(targets.graceMinutes) || 15;
@@ -1964,7 +1963,7 @@
             const y = mapY(t);
             gridHtml += `
               <line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#1e293b" stroke-width="1" />
-              <text x="${pad.left - 8}" y="${y + 3.5}" text-anchor="end" fill="#94a3b8" font-size="10.5">${formatMinutesClock(t)}</text>
+              <text x="${pad.left - 10}" y="${y + 5.5}" text-anchor="end" fill="#94a3b8" font-size="17">${formatMinutesClock(t)}</text>
             `;
           }
 
@@ -1981,7 +1980,7 @@
           });
 
           // X-axis labels
-          const maxLabels = 7;
+          const maxLabels = 5;
           let xAxisHtml = '';
           if (useCalendarAxis) {
             const labelStep = Math.max(1, Math.ceil(days / maxLabels));
@@ -1990,7 +1989,7 @@
               if (dayIdx % labelStep === 0 || dayIdx === days - 1) {
                 const dt = new Date(sy, sm - 1, sd + dayIdx);
                 const x = mapDayX(dayIdx);
-                xAxisHtml += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${formatShortDate(getLocalDateISO(dt))}</text>`;
+                xAxisHtml += `<text x="${x}" y="${height - 12}" text-anchor="middle" fill="#94a3b8" font-size="17">${formatShortDate(getLocalDateISO(dt))}</text>`;
               }
             }
           } else {
@@ -1998,7 +1997,7 @@
             data.forEach((d, i) => {
               if (i % labelStep === 0 || i === data.length - 1) {
                 const x = mapCurrentX(d, i);
-                xAxisHtml += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${formatShortDate(d.date)}</text>`;
+                xAxisHtml += `<text x="${x}" y="${height - 12}" text-anchor="middle" fill="#94a3b8" font-size="17">${formatShortDate(d.date)}</text>`;
               }
             });
           }
@@ -2069,7 +2068,7 @@
           });
 
           const titleHtml = title
-            ? `<text x="${pad.left}" y="16" fill="#cbd5e1" font-size="11.5" font-weight="600">${title}</text>`
+            ? `<text x="${pad.left}" y="22" fill="#cbd5e1" font-size="18" font-weight="600">${title}</text>`
             : '';
 
           return `
