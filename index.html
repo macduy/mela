@@ -1623,17 +1623,25 @@
         /* ---------------- Quick-Prefill Actions ---------------- */
         function handleGoingToBedNow() {
           const now = new Date();
-          const todayIso = getLocalDateISO(now);
+          const isAfterMidnight = now.getHours() < 5;
+          const nightDate = isAfterMidnight
+            ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+            : now;
+          const nightIso = getLocalDateISO(nightDate);
           const nowHHMM = getLocalTimeHHMM(now);
 
           if (!editingIdInput.value || !entryDateInput.value) {
-            entryDateInput.value = todayIso;
+            entryDateInput.value = nightIso;
           }
           entryBedInput.value = nowHHMM;
           updateFormDurationPreview();
           flashInput(entryBedInput, 'input-flash-bed');
           saveEntryBtn.focus();
-          showToast('Prefilled Bed Time — review and click Save');
+          showToast(
+            isAfterMidnight
+              ? 'Prefilled Bed Time (assigned to last night) — review and click Save'
+              : 'Prefilled Bed Time — review and click Save'
+          );
         }
 
         function handleWakingUpNow() {
