@@ -371,39 +371,114 @@
        Quick Log Buttons & Toggle
        ========================================================================== */
     #entry-form-card {
+      position: relative;
+      overflow: hidden;
+      background: #111726;
+      border: 1.5px solid rgba(129, 140, 248, 0.26);
+      transition: border-color 0.6s ease, box-shadow 0.6s ease;
+    }
+
+    #entry-form-card > *:not(.card-bg-layer) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.1s ease-in-out;
+    }
+
+    /* 1. Gentle dark evening background (3pm+, no entry in progress) */
+    .card-bg-layer.bg-evening {
       background:
         radial-gradient(circle at 12% 8%, rgba(129, 140, 248, 0.22) 0%, transparent 50%),
         radial-gradient(circle at 90% 95%, rgba(52, 211, 153, 0.1) 0%, transparent 48%),
         linear-gradient(145deg, #19203b 0%, #141a2e 52%, #111726 100%);
-      border: 1.5px solid rgba(129, 140, 248, 0.26);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
+
+    /* 2. Darker starry night background (entry in progress) */
+    .card-bg-layer.bg-night {
+      background:
+        radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 0.85) 0 1px, transparent 1.6px),
+        radial-gradient(circle at 34% 11%, rgba(199, 210, 254, 0.8) 0 1.2px, transparent 2px),
+        radial-gradient(circle at 58% 16%, rgba(255, 255, 255, 0.7) 0 0.9px, transparent 1.5px),
+        radial-gradient(circle at 77% 9%, rgba(254, 243, 199, 0.85) 0 1.3px, transparent 2.1px),
+        radial-gradient(circle at 89% 24%, rgba(255, 255, 255, 0.75) 0 1px, transparent 1.7px),
+        radial-gradient(circle at 9% 46%, rgba(199, 210, 254, 0.65) 0 1px, transparent 1.6px),
+        radial-gradient(circle at 44% 38%, rgba(255, 255, 255, 0.55) 0 0.9px, transparent 1.5px),
+        radial-gradient(circle at 69% 35%, rgba(199, 210, 254, 0.75) 0 1.1px, transparent 1.8px),
+        radial-gradient(circle at 92% 56%, rgba(254, 243, 199, 0.7) 0 1px, transparent 1.7px),
+        radial-gradient(circle at 24% 72%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
+        radial-gradient(circle at 82% 82%, rgba(199, 210, 254, 0.65) 0 1.1px, transparent 1.8px),
+        radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.18) 0%, transparent 58%),
+        linear-gradient(170deg, #050812 0%, #090e20 55%, #0e1630 100%);
+    }
+
+    .card-bg-layer.bg-night::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 26% 24%, rgba(255, 255, 255, 0.9) 0 1.2px, transparent 2px),
+        radial-gradient(circle at 64% 26%, rgba(254, 243, 199, 0.85) 0 1.1px, transparent 2px),
+        radial-gradient(circle at 85% 41%, rgba(199, 210, 254, 0.85) 0 1.2px, transparent 2px),
+        radial-gradient(circle at 14% 64%, rgba(255, 255, 255, 0.8) 0 1px, transparent 1.8px),
+        radial-gradient(circle at 73% 68%, rgba(255, 255, 255, 0.75) 0 1px, transparent 1.8px);
+      animation: starTwinkle 4.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes starTwinkle {
+      0% { opacity: 0.25; }
+      100% { opacity: 0.95; }
+    }
+
+    /* 3. Muted warm dawn background (before 3pm, no entry in progress) */
+    .card-bg-layer.bg-dawn {
+      background:
+        radial-gradient(ellipse at 50% 108%, rgba(251, 146, 60, 0.28) 0%, rgba(244, 114, 182, 0.14) 36%, transparent 66%),
+        radial-gradient(circle at 85% 15%, rgba(129, 140, 248, 0.18) 0%, transparent 45%),
+        linear-gradient(175deg, #1b1e38 0%, #2d2444 46%, #4a2e40 78%, #5e3b36 100%);
+    }
+
+    #entry-form-card.is-evening .bg-evening { opacity: 1; }
+    #entry-form-card.is-in-progress .bg-night { opacity: 1; }
+    #entry-form-card.is-dawn .bg-dawn { opacity: 1; }
 
     #entry-form-card.is-in-progress {
-      border: 1.5px solid transparent;
-      background:
-        linear-gradient(145deg, #273463 0%, #3730a3 55%, #233252 100%) padding-box,
-        linear-gradient(135deg, rgba(165, 180, 252, 0.85), rgba(254, 243, 199, 0.45), rgba(110, 231, 183, 0.65)) border-box;
-      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.24);
+      border-color: rgba(165, 180, 252, 0.45);
+      box-shadow: 0 10px 28px rgba(5, 8, 18, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.16);
     }
 
-    #entry-form-card.is-in-progress .card-title {
+    #entry-form-card.is-dawn {
+      border-color: rgba(251, 146, 60, 0.34);
+    }
+
+    #entry-form-card.is-in-progress .card-title,
+    #entry-form-card.is-dawn .card-title {
       color: #ffffff;
     }
 
-    #entry-form-card.is-in-progress .card-subtitle {
-      color: rgba(255, 255, 255, 0.82);
+    #entry-form-card.is-in-progress .card-subtitle,
+    #entry-form-card.is-dawn .card-subtitle {
+      color: rgba(255, 255, 255, 0.8);
     }
 
-    #entry-form-card.has-unsaved {
-      border: 1.5px solid rgba(251, 191, 36, 0.78);
-      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), var(--shadow-card);
+    #entry-form-card.is-dawn .field label,
+    #entry-form-card.is-in-progress .field label {
+      color: rgba(241, 245, 249, 0.86);
     }
 
-    #entry-form-card.is-in-progress.has-unsaved {
-      background: linear-gradient(145deg, #273463 0%, #3730a3 55%, #233252 100%);
-      border: 1.5px solid rgba(251, 191, 36, 0.82);
-      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.32), 0 8px 24px rgba(79, 70, 229, 0.24);
+    /* Consistent yellow unsaved-edits border across all 3 backgrounds */
+    #entry-form-card.has-unsaved,
+    #entry-form-card.is-evening.has-unsaved,
+    #entry-form-card.is-in-progress.has-unsaved,
+    #entry-form-card.is-dawn.has-unsaved {
+      border-color: rgba(251, 191, 36, 0.82);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.34), var(--shadow-card);
     }
 
     .quick-log-grid {
@@ -1340,7 +1415,10 @@
     </section>
 
     <!-- Log Sleep Entry Form (Merged In-Progress & Quick-Prefill) -->
-    <section id="entry-form-card" class="card" aria-label="Log Sleep Entry Form">
+    <section id="entry-form-card" class="card is-evening" aria-label="Log Sleep Entry Form">
+      <div class="card-bg-layer bg-evening" aria-hidden="true"></div>
+      <div class="card-bg-layer bg-night" aria-hidden="true"></div>
+      <div class="card-bg-layer bg-dawn" aria-hidden="true"></div>
       <div class="card-header">
         <div>
           <div class="form-title-row">
@@ -1915,8 +1993,16 @@
 
         const btnRefreshBed = document.getElementById('btn-refresh-bed');
 
+        function syncIdleBackgroundByTime() {
+          if (entryFormCard.classList.contains('is-in-progress')) return;
+          const isBefore3Pm = new Date().getHours() < 15;
+          entryFormCard.classList.toggle('is-dawn', isBefore3Pm);
+          entryFormCard.classList.toggle('is-evening', !isBefore3Pm);
+        }
+
         function applyIdleCardUI() {
           entryFormCard.classList.remove('is-in-progress');
+          syncIdleBackgroundByTime();
           if (inProgressPill) inProgressPill.classList.add('hidden');
           if (btnBedNow) btnBedNow.classList.remove('hidden');
           if (btnWakeNow) btnWakeNow.classList.add('hidden');
@@ -1926,6 +2012,7 @@
         }
 
         function applyInProgressCardUI(entry) {
+          entryFormCard.classList.remove('is-dawn', 'is-evening');
           entryFormCard.classList.add('is-in-progress');
           if (inProgressPill) inProgressPill.classList.remove('hidden');
           if (btnBedNow) btnBedNow.classList.add('hidden');
@@ -2659,6 +2746,7 @@
         /* ---------------- Live Clock Hint ---------------- */
         function updateClockHint() {
           quickClockHint.textContent = `Current time: ${formatTimeDisplay(getLocalTimeHHMM())}`;
+          syncIdleBackgroundByTime();
         }
 
         /* ---------------- Event Listeners ---------------- */
