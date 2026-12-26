@@ -226,10 +226,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 16px;
+      padding: 15px 16px;
       border-radius: var(--radius-md);
-      background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(19, 25, 38, 0.9));
-      border: 1px solid var(--indigo-border);
+      border: 1.5px solid transparent;
+      background:
+        linear-gradient(135deg, #273463 0%, #3730a3 55%, #233252 100%) padding-box,
+        linear-gradient(135deg, rgba(165, 180, 252, 0.85), rgba(254, 243, 199, 0.45), rgba(110, 231, 183, 0.65)) border-box;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.24);
     }
 
     .active-banner-left {
@@ -242,26 +245,37 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--indigo);
-      box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.7);
+      background: #c7d2fe;
+      box-shadow: 0 0 0 0 rgba(199, 210, 254, 0.75);
       animation: pulse 2s infinite;
       flex-shrink: 0;
     }
 
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.65); }
-      70% { box-shadow: 0 0 0 8px rgba(129, 140, 248, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(199, 210, 254, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(199, 210, 254, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(199, 210, 254, 0); }
     }
 
     .active-banner-text {
-      font-size: 0.88rem;
-      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
     }
 
     .active-banner-sub {
       font-size: 0.78rem;
-      color: var(--text-secondary);
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .active-banner .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .active-banner .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.22);
     }
 
     /* ==========================================================================
@@ -369,30 +383,62 @@
     /* ==========================================================================
        Quick Log Buttons & Toggle
        ========================================================================== */
-    .quick-log-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
+    #entry-form-card {
+      background: linear-gradient(155deg, rgba(79, 70, 229, 0.16) 0%, rgba(24, 32, 54, 0.94) 48%, rgba(19, 25, 38, 0.98) 100%);
+      border-color: rgba(129, 140, 248, 0.26);
     }
 
-    @media (min-width: 520px) {
-      .quick-log-grid {
-        grid-template-columns: 1fr 1fr;
-      }
+    .quick-log-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
     .btn-quick {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 7px;
       width: 100%;
-      padding: 15px 18px;
+      padding: 13px 10px;
       border-radius: var(--radius-md);
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       font-weight: 600;
+      text-align: center;
       transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-quick svg {
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 520px) {
+      .quick-log-grid {
+        gap: 12px;
+      }
+      .btn-quick {
+        gap: 10px;
+        padding: 15px 18px;
+        font-size: 0.95rem;
+      }
+    }
+
+    .form-grid.form-grid-entry {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .form-grid.form-grid-entry .field-date {
+      grid-column: 1 / -1;
+    }
+
+    @media (min-width: 560px) {
+      .form-grid.form-grid-entry {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .form-grid.form-grid-entry .field-date {
+        grid-column: auto;
+      }
     }
 
     .btn-quick:active {
@@ -1297,8 +1343,8 @@
 
       <form id="sleep-form" novalidate>
         <input type="hidden" id="editing-id" value="" />
-        <div class="form-grid form-grid-3">
-          <div class="field">
+        <div class="form-grid form-grid-entry">
+          <div class="field field-date">
             <label for="entry-date" class="field-label-row">
               <span>Date</span>
               <span id="past-midnight-badge" class="past-midnight-badge hidden">Past midnight</span>
