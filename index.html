@@ -1020,6 +1020,29 @@
       gap: 10px;
     }
 
+    .history-pagination {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pagination-info {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .history-pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
     .notifications-section {
       margin-top: 18px;
       padding-top: 16px;
@@ -1341,6 +1364,7 @@
         </div>
       </div>
       <div id="history-container" class="history-list"></div>
+      <div id="history-pagination" class="history-pagination hidden" aria-label="History pagination"></div>
     </section>
   </div>
 
@@ -1408,6 +1432,8 @@
       let targets = { ...DEFAULT_TARGETS };
       let chartView = 'split'; // 'combined' | 'split'
       let chartRange = '14';      // '7' | '14' | '30' | 'all'
+      const HISTORY_PAGE_SIZE = 25;
+      let historyPage = 1;
       let toastTimer = null;
       let pendingConfirmCallback = null;
 
@@ -2207,6 +2233,8 @@
         }
 
         /* ---------------- Rendering: History List ---------------- */
+        const historyPagination = document.getElementById('history-pagination');
+
         function renderHistory() {
           if (entries.length === 0) {
             historyContainer.innerHTML = `
@@ -2214,6 +2242,10 @@
                 No sleep entries recorded yet.
               </div>
             `;
+            if (historyPagination) {
+              historyPagination.innerHTML = '';
+              historyPagination.classList.add('hidden');
+            }
             return;
           }
 
@@ -2223,7 +2255,15 @@
             return (b.updatedAt || 0) - (a.updatedAt || 0);
           });
 
-          historyContainer.innerHTML = sortedDesc.map(entry => {
+          const totalItems = sortedDesc.length;
+          const totalPages = Math.max(1, Math.ceil(totalItems / HISTORY_PAGE_SIZE));
+          if (historyPage > totalPages) historyPage = totalPages;
+          if (historyPage < 1) historyPage = 1;
+
+          const startIdx = (historyPage - 1) * HISTORY_PAGE_SIZE;
+          const pageItems = sortedDesc.slice(startIdx, startIdx + HISTORY_PAGE_SIZE);
+
+          historyContainer.innerHTML = pageItems.map(entry => {
             const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
             const ev = evaluateEntry(entry);
             return `
@@ -2252,6 +2292,46 @@
               </article>
             `;
           }).join('');
+
+          if (historyPagination) {
+            if (totalPages <= 1) {
+              historyPagination.innerHTML = '';
+              historyPagination.classList.add('hidden');
+            } else {
+              const showStart = startIdx + 1;
+              const showEnd = Math.min(startIdx + HISTORY_PAGE_SIZE, totalItems);
+              historyPagination.classList.remove('hidden');
+              historyPagination.innerHTML = `
+                <button type="button" id="history-prev-btn" class="btn-secondary" ${historyPage <= 1 ? 'disabled' : ''}>Previous</button>
+                <span class="pagination-info">Page ${historyPage} of ${totalPages} &bull; Showing ${showStart}&ndash;${showEnd} of ${totalItems}</span>
+                <button type="button" id="history-next-btn" class="btn-secondary" ${historyPage >= totalPages ? 'disabled' : ''}>Next</button>
+              `;
+              const prevBtn = document.getElementById('history-prev-btn');
+              const nextBtn = document.getElementById('history-next-btn');
+              const scrollToHistory = () => {
+                const section = historyContainer.closest('section');
+                if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              };
+              if (prevBtn) {
+                prevBtn.addEventListener('click', () => {
+                  if (historyPage > 1) {
+                    historyPage--;
+                    renderHistory();
+                    scrollToHistory();
+                  }
+                });
+              }
+              if (nextBtn) {
+                nextBtn.addEventListener('click', () => {
+                  if (historyPage < totalPages) {
+                    historyPage++;
+                    renderHistory();
+                    scrollToHistory();
+                  }
+                });
+              }
+            }
+          }
 
           // Bind row actions
           historyContainer.querySelectorAll('.row-planned-toggle').forEach(toggle => {
