@@ -547,7 +547,7 @@
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       color: var(--text-primary);
-      font-size: 0.9rem;
+      font-size: 16px;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
       color-scheme: dark;
     }
@@ -1309,8 +1309,8 @@
         </div>
         <div class="chart-controls">
           <div class="segmented" role="group" aria-label="Graph view mode">
-            <button type="button" class="seg-btn active" data-chart-view="combined">Combined</button>
-            <button type="button" class="seg-btn" data-chart-view="split">Split</button>
+            <button type="button" class="seg-btn" data-chart-view="combined">Combined</button>
+            <button type="button" class="seg-btn active" data-chart-view="split">Split</button>
           </div>
         </div>
       </div>
@@ -1407,7 +1407,7 @@
          ====================================================================== */
       let entries = [];
       let targets = { ...DEFAULT_TARGETS };
-      let chartView = 'combined'; // 'combined' | 'split'
+      let chartView = 'split'; // 'combined' | 'split'
       let chartRange = '14';      // '7' | '14' | '30' | 'all'
       let toastTimer = null;
       let pendingConfirmCallback = null;
@@ -1968,17 +1968,15 @@
             `;
           }
 
-          // Target bands & dotted target reference lines
+          // Shaded target bands (no dashed line)
           let bandsHtml = '';
           series.forEach(s => {
             const tVal = toNightMinutes(s.targetTime);
             if (tVal === null) return;
             const yTop = mapY(tVal - grace);
             const yBot = mapY(tVal + grace);
-            const yMid = mapY(tVal);
             bandsHtml += `
               <rect x="${pad.left}" y="${yTop}" width="${plotW}" height="${Math.max(2, yBot - yTop)}" fill="${s.bandFill}" rx="3" />
-              <line x1="${pad.left}" y1="${yMid}" x2="${width - pad.right}" y2="${yMid}" stroke="${s.color}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2 4" />
             `;
           });
 
@@ -2177,20 +2175,20 @@
             chartContainer.innerHTML = buildSvgChart({
               ...chartOpts,
               series: [bedSeries, wakeSeries],
-              height: 270,
+              height: 540,
               title: ''
             });
           } else {
             const bedSvg = buildSvgChart({
               ...chartOpts,
               series: [bedSeries],
-              height: 175,
+              height: 350,
               title: `Bed Time (Target: ${formatTimeDisplay(targets.bedTime)} ±${targets.graceMinutes}m)`
             });
             const wakeSvg = buildSvgChart({
               ...chartOpts,
               series: [wakeSeries],
-              height: 175,
+              height: 350,
               title: `Wake Time (Target: ${formatTimeDisplay(targets.wakeTime)} ±${targets.graceMinutes}m)`
             });
             chartContainer.innerHTML = `
