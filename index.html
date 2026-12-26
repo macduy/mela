@@ -658,6 +658,31 @@
       outline-offset: 2px;
     }
 
+    .switch-label.switch-compact {
+      gap: 5px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      line-height: 1;
+    }
+
+    .switch-compact .switch-track {
+      width: 28px;
+      height: 16px;
+    }
+
+    .switch-compact .switch-track::after {
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+    }
+
+    .switch-compact .switch-input:checked + .switch-track::after {
+      transform: translateX(12px);
+    }
+
     /* ==========================================================================
        Forms & Inputs
        ========================================================================== */
@@ -791,6 +816,22 @@
       justify-content: space-between;
       gap: 12px;
       margin-top: 14px;
+    }
+
+    .form-footer-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .form-footer-actions .btn-primary,
+    .form-footer-actions .btn-secondary {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
     }
 
     .btn-primary {
@@ -1471,7 +1512,14 @@
             <input id="entry-date" type="date" class="input-control" required />
           </div>
           <div class="field">
-            <label for="entry-bed">Bed Time</label>
+            <div class="field-label-row">
+              <label for="entry-bed">Bed Time</label>
+              <label class="switch-label switch-compact" for="entry-planned-late" title="Planned late night">
+                <input id="entry-planned-late" type="checkbox" class="switch-input" />
+                <span class="switch-track"></span>
+                <span>LATE</span>
+              </label>
+            </div>
             <div class="input-with-action">
               <input id="entry-bed" type="time" class="input-control" />
               <button id="btn-refresh-bed" type="button" class="input-addon-btn hidden" aria-label="Update bed time to now" title="Update bed time to now">
@@ -1496,14 +1544,9 @@
         </div>
 
         <div class="form-footer">
-          <label class="switch-label">
-            <input id="entry-planned-late" type="checkbox" class="switch-input" />
-            <span class="switch-track"></span>
-            <span>Planned late night</span>
-          </label>
-          <div class="action-group">
-            <button id="reset-form-btn" type="button" class="btn-secondary">Reset / Clear</button>
+          <div class="form-footer-actions">
             <button id="save-entry-btn" type="submit" class="btn-primary">Save Entry</button>
+            <button id="reset-form-btn" type="button" class="btn-secondary">Reset / Clear</button>
           </div>
         </div>
       </form>
