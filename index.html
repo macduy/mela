@@ -321,6 +321,17 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-card.tone-emerald {
+      background: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.34);
+    }
+
+    .stat-card.tone-rose {
+      background: rgba(251, 113, 133, 0.08);
+      border-color: rgba(251, 113, 133, 0.34);
     }
 
     .stat-label {
@@ -1778,21 +1789,23 @@
 
     <!-- Summary Stats Bar -->
     <section class="stats-grid" aria-label="Sleep Statistics">
-      <div class="stat-card">
+      <div id="stat-card-bed" class="stat-card">
         <span class="stat-label">Avg Bed Time</span>
         <div class="stat-value-row">
-          <span id="stat-avg-bed" class="stat-value indigo">&mdash;</span>
+          <span id="stat-avg-bed" class="stat-value">&mdash;</span>
           <span id="stat-delta-bed" class="stat-delta hidden"></span>
         </div>
         <span id="stat-target-bed-meta" class="stat-meta">Target: 10:45 PM</span>
+        <span id="stat-prev-bed" class="stat-meta hidden"></span>
       </div>
-      <div class="stat-card">
+      <div id="stat-card-wake" class="stat-card">
         <span class="stat-label">Avg Wake Time</span>
         <div class="stat-value-row">
-          <span id="stat-avg-wake" class="stat-value emerald">&mdash;</span>
+          <span id="stat-avg-wake" class="stat-value">&mdash;</span>
           <span id="stat-delta-wake" class="stat-delta hidden"></span>
         </div>
         <span id="stat-target-wake-meta" class="stat-meta">Target: 6:00 AM</span>
+        <span id="stat-prev-wake" class="stat-meta hidden"></span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Avg Duration</span>
@@ -1800,7 +1813,7 @@
           <span id="stat-avg-duration" class="stat-value">&mdash;</span>
           <span id="stat-delta-duration" class="stat-delta hidden"></span>
         </div>
-        <span id="stat-nights-count" class="stat-meta">0 nights logged</span>
+        <span id="stat-prev-duration" class="stat-meta hidden"></span>
       </div>
       <div class="stat-card">
         <span class="stat-label">On-Time Rate</span>
@@ -1809,6 +1822,7 @@
           <span id="stat-delta-ontime" class="stat-delta hidden"></span>
         </div>
         <span id="stat-planned-count" class="stat-meta">0 planned exceptions</span>
+        <span id="stat-prev-ontime" class="stat-meta hidden"></span>
       </div>
     </section>
 
@@ -2111,6 +2125,8 @@
         const inProgressPill = document.getElementById('in-progress-pill');
         const formSubtitle = document.getElementById('form-subtitle');
 
+        const statCardBed = document.getElementById('stat-card-bed');
+        const statCardWake = document.getElementById('stat-card-wake');
         const statAvgBed = document.getElementById('stat-avg-bed');
         const statAvgWake = document.getElementById('stat-avg-wake');
         const statAvgDuration = document.getElementById('stat-avg-duration');
@@ -2119,9 +2135,12 @@
         const statDeltaWake = document.getElementById('stat-delta-wake');
         const statDeltaDuration = document.getElementById('stat-delta-duration');
         const statDeltaOnTime = document.getElementById('stat-delta-ontime');
+        const statPrevBed = document.getElementById('stat-prev-bed');
+        const statPrevWake = document.getElementById('stat-prev-wake');
+        const statPrevDuration = document.getElementById('stat-prev-duration');
+        const statPrevOnTime = document.getElementById('stat-prev-ontime');
         const statTargetBedMeta = document.getElementById('stat-target-bed-meta');
         const statTargetWakeMeta = document.getElementById('stat-target-wake-meta');
-        const statNightsCount = document.getElementById('stat-nights-count');
         const statPlannedCount = document.getElementById('stat-planned-count');
 
         const chartWrapper = document.getElementById('chart-wrapper');
@@ -2507,6 +2526,17 @@
           el.title = chartRange === '1' ? 'Change vs. previous day' : `Change vs. previous ${chartRange} days`;
         }
 
+        function renderStatPrevious(el, prevVal, formatFn) {
+          if (!el) return;
+          if (chartRange === 'all' || prevVal === null || prevVal === undefined) {
+            el.textContent = '';
+            el.classList.add('hidden');
+            return;
+          }
+          el.textContent = `Previous: ${formatFn(prevVal)}`;
+          el.classList.remove('hidden');
+        }
+
         function renderStats() {
           const { current, previous } = getPeriodSlices();
           const curr = computePeriodMetrics(current);
@@ -2518,26 +2548,32 @@
           statAvgBed.textContent = curr.avgBed !== null ? formatMinutesClock(curr.avgBed) : '—';
           if (curr.avgBed === null || bedTarget === null) {
             statAvgBed.className = 'stat-value';
+            if (statCardBed) statCardBed.className = 'stat-card';
           } else {
-            statAvgBed.className = Math.abs(curr.avgBed - bedTarget) <= grace
-              ? 'stat-value emerald'
-              : 'stat-value rose';
+            const bedInRange = Math.abs(curr.avgBed - bedTarget) <= grace;
+            statAvgBed.className = bedInRange ? 'stat-value emerald' : 'stat-value rose';
+            if (statCardBed) statCardBed.className = bedInRange ? 'stat-card tone-emerald' : 'stat-card tone-rose';
           }
 
           statAvgWake.textContent = curr.avgWake !== null ? formatMinutesClock(curr.avgWake) : '—';
           if (curr.avgWake === null || wakeTarget === null) {
             statAvgWake.className = 'stat-value';
+            if (statCardWake) statCardWake.className = 'stat-card';
           } else {
-            statAvgWake.className = Math.abs(curr.avgWake - wakeTarget) <= grace
-              ? 'stat-value emerald'
-              : 'stat-value rose';
+            const wakeInRange = Math.abs(curr.avgWake - wakeTarget) <= grace;
+            statAvgWake.className = wakeInRange ? 'stat-value emerald' : 'stat-value rose';
+            if (statCardWake) statCardWake.className = wakeInRange ? 'stat-card tone-emerald' : 'stat-card tone-rose';
           }
 
           statAvgDuration.textContent = curr.avgDuration !== null ? formatDuration(curr.avgDuration) : '—';
           statOnTimeRate.textContent = curr.onTimePct !== null ? `${curr.onTimePct}%` : '—';
 
-          statNightsCount.textContent = `${curr.count} ${curr.count === 1 ? 'night' : 'nights'} logged`;
           statPlannedCount.textContent = `${curr.plannedCount} planned ${curr.plannedCount === 1 ? 'exception' : 'exceptions'}`;
+
+          renderStatPrevious(statPrevBed, prev.avgBed, formatMinutesClock);
+          renderStatPrevious(statPrevWake, prev.avgWake, formatMinutesClock);
+          renderStatPrevious(statPrevDuration, prev.avgDuration, formatDuration);
+          renderStatPrevious(statPrevOnTime, prev.onTimePct, (v) => `${v}%`);
 
           renderStatDelta(statDeltaBed, curr.avgBed, prev.avgBed, {
             lowerIsBetter: true,
