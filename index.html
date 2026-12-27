@@ -670,6 +670,9 @@
     .switch-compact .switch-track {
       width: 28px;
       height: 16px;
+      background: rgba(43, 53, 75, 0.55);
+      opacity: 0.72;
+      transition: background-color 0.25s ease, opacity 0.25s ease;
     }
 
     .switch-compact .switch-track::after {
@@ -677,10 +680,27 @@
       left: 2px;
       width: 12px;
       height: 12px;
+      transition: transform 0.25s ease;
+    }
+
+    .switch-compact .switch-input:checked + .switch-track {
+      background: var(--amber);
+      opacity: 1;
     }
 
     .switch-compact .switch-input:checked + .switch-track::after {
       transform: translateX(12px);
+    }
+
+    .switch-compact .switch-track + span {
+      color: var(--text-secondary);
+      opacity: 0.55;
+      transition: color 0.25s ease, opacity 0.25s ease;
+    }
+
+    .switch-compact .switch-input:checked ~ span:last-child {
+      color: var(--amber);
+      opacity: 1;
     }
 
     /* ==========================================================================
