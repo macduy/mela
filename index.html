@@ -334,11 +334,13 @@
     .stat-value {
       font-size: 1.25rem;
       font-weight: 700;
+      line-height: 1.2;
       color: var(--text-primary);
     }
 
     .stat-value.indigo { color: var(--indigo); }
     .stat-value.emerald { color: var(--emerald); }
+    .stat-value.rose { color: var(--rose); }
 
     .stat-meta {
       font-size: 0.75rem;
@@ -363,7 +365,7 @@
 
     .stat-value-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
@@ -371,9 +373,9 @@
     .stat-delta {
       font-size: 0.76rem;
       font-weight: 600;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 6px;
-      line-height: 1.35;
+      line-height: 1.25;
       white-space: nowrap;
     }
 
@@ -2509,9 +2511,28 @@
           const { current, previous } = getPeriodSlices();
           const curr = computePeriodMetrics(current);
           const prev = computePeriodMetrics(previous);
+          const grace = Number(targets.graceMinutes) || 15;
+          const bedTarget = toNightMinutes(targets.bedTime);
+          const wakeTarget = toNightMinutes(targets.wakeTime);
 
           statAvgBed.textContent = curr.avgBed !== null ? formatMinutesClock(curr.avgBed) : '—';
+          if (curr.avgBed === null || bedTarget === null) {
+            statAvgBed.className = 'stat-value';
+          } else {
+            statAvgBed.className = Math.abs(curr.avgBed - bedTarget) <= grace
+              ? 'stat-value emerald'
+              : 'stat-value rose';
+          }
+
           statAvgWake.textContent = curr.avgWake !== null ? formatMinutesClock(curr.avgWake) : '—';
+          if (curr.avgWake === null || wakeTarget === null) {
+            statAvgWake.className = 'stat-value';
+          } else {
+            statAvgWake.className = Math.abs(curr.avgWake - wakeTarget) <= grace
+              ? 'stat-value emerald'
+              : 'stat-value rose';
+          }
+
           statAvgDuration.textContent = curr.avgDuration !== null ? formatDuration(curr.avgDuration) : '—';
           statOnTimeRate.textContent = curr.onTimePct !== null ? `${curr.onTimePct}%` : '—';
 
