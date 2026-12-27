@@ -3153,7 +3153,18 @@
 
         const reloadAppBtn = document.getElementById('reload-app-btn');
         if (reloadAppBtn) {
-          reloadAppBtn.addEventListener('click', () => {
+          reloadAppBtn.addEventListener('click', async () => {
+            if (navigator.onLine === false) {
+              showToast('You are offline — using saved version.');
+              return;
+            }
+            try {
+              if (swRegistration && typeof swRegistration.update === 'function') {
+                await swRegistration.update();
+              }
+            } catch (err) {
+              // Proceed with reload even if SW update check fails
+            }
             window.location.reload();
           });
         }
@@ -3366,7 +3377,7 @@
         const headerTzBadge = document.getElementById('header-tz-badge');
         const headerTzBadgeText = document.getElementById('header-tz-badge-text');
 
-        let pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false, timeZone: null };
+        let pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false, timeZone: null, pendingSync: false };
         let swRegistration = null;
         let tzWarningDismissed = false;
 
@@ -3382,11 +3393,12 @@
               pushState = {
                 workerUrl: (typeof parsed.workerUrl === 'string' && parsed.workerUrl.trim()) ? parsed.workerUrl : DEFAULT_PUSH_WORKER_URL,
                 enabled: Boolean(parsed.enabled),
-                timeZone: (typeof parsed.timeZone === 'string' && parsed.timeZone.trim()) ? parsed.timeZone.trim() : null
+                timeZone: (typeof parsed.timeZone === 'string' && parsed.timeZone.trim()) ? parsed.timeZone.trim() : null,
+                pendingSync: Boolean(parsed.pendingSync)
               };
             }
           } catch (err) {
-            pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false, timeZone: null };
+            pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false, timeZone: null, pendingSync: false };
           }
           if (pushWorkerUrlInput) {
             pushWorkerUrlInput.value = pushState.workerUrl;
@@ -3559,11 +3571,20 @@
             if (!res.ok) throw new Error(`Worker responded with ${res.status}`);
             const data = await res.json().catch(() => ({}));
             pushState.timeZone = data.timeZone || timeZone;
+            pushState.pendingSync = false;
             savePushState();
             updatePushUI();
             return true;
           } catch (err) {
-            showToast('Could not sync schedule to notification worker.');
+            pushState.pendingSync = true;
+            savePushState();
+            if (!options.silent) {
+              showToast(
+                navigator.onLine === false
+                  ? 'Offline — notification schedule will sync when back online.'
+                  : 'Could not sync schedule to notification worker.'
+              );
+            }
             return false;
           }
         }
@@ -3768,17 +3789,34 @@
           });
         }
 
+        async function flushPendingPushSync() {
+          if (pushState.enabled && pushState.pendingSync && navigator.onLine !== false) {
+            const ok = await syncPushScheduleIfEnabled(null, { silent: true });
+            if (ok) {
+              showToast('Synced notification schedule.');
+            }
+          }
+        }
+
+        window.addEventListener('online', () => {
+          flushPendingPushSync();
+        });
+
         async function initPushNotifications() {
           loadPushState();
-          if (isPushSupported()) {
-            const reg = await registerServiceWorker();
-            if (reg && pushState.enabled) {
-              const sub = await reg.pushManager.getSubscription();
-              if (!sub) {
-                pushState.enabled = false;
-                pushState.timeZone = null;
-                savePushState();
-              } else if (!pushState.timeZone) {
+          const reg = await registerServiceWorker();
+          if (isPushSupported() && reg && pushState.enabled) {
+            const sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+              pushState.enabled = false;
+              pushState.timeZone = null;
+              pushState.pendingSync = false;
+              savePushState();
+            } else {
+              if (pushState.pendingSync && navigator.onLine !== false) {
+                await syncPushScheduleIfEnabled(sub, { silent: true });
+              }
+              if (!pushState.timeZone && navigator.onLine !== false) {
                 const workerUrl = normalizeWorkerUrl(pushState.workerUrl);
                 if (workerUrl) {
                   try {
