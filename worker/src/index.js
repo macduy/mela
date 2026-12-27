@@ -63,6 +63,24 @@ function formatDisplayTime(hhmm, timeFormat = '12h') {
   return `${h12}:${mStr} ${suffix}`;
 }
 
+export function subtractMinutes(hhmm, mins) {
+  if (!hhmm || !hhmm.includes(':')) return null;
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  const total = (((h * 60 + m - (Number(mins) || 0)) % 1440) + 1440) % 1440;
+  const outH = Math.floor(total / 60);
+  const outM = total % 60;
+  return `${String(outH).padStart(2, '0')}:${String(outM).padStart(2, '0')}`;
+}
+
+function sanitizeGraceMinutes(val, fallback = 15) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(90, Math.round(n)));
+}
+
 export async function runScheduledCheck(env, now = new Date()) {
   const raw = await env.MELA_KV.get(KV_KEY);
   if (!raw) return { checked: true, sent: [] };
@@ -72,18 +90,22 @@ export async function runScheduledCheck(env, now = new Date()) {
     return { checked: true, sent: [] };
   }
 
+  const grace = sanitizeGraceMinutes(config.graceMinutes, 15);
+  const bedNotifyTime = config.bedTime ? subtractMinutes(config.bedTime, grace) : null;
+  const wakeNotifyTime = config.wakeTime ? subtractMinutes(config.wakeTime, grace) : null;
+
   const { dateStr, timeStr } = getLocalDateAndTime(now, config.timeZone);
   const lastSent = config.lastSent || {};
   const sent = [];
   let updated = false;
 
-  if (config.bedTime && timeStr === config.bedTime && lastSent.bed !== dateStr) {
+  if (bedNotifyTime && timeStr === bedNotifyTime && lastSent.bed !== dateStr) {
     try {
       await sendWebPush(
         config.subscription,
         {
           title: 'Mela — Time for Bed',
-          body: `Your target bedtime (${formatDisplayTime(config.bedTime, config.timeFormat)}) is now. Tap to prefill bedtime.`,
+          body: `Your bedtime window starts now (target ${formatDisplayTime(config.bedTime, config.timeFormat)} ±${grace}m). Tap to prefill bedtime.`,
           tag: `mela-bed-${dateStr}`,
           action: 'bed',
           url: 'https://macduy.github.io/mela/?action=bed'
@@ -104,13 +126,13 @@ export async function runScheduledCheck(env, now = new Date()) {
     }
   }
 
-  if (config.wakeTime && timeStr === config.wakeTime && lastSent.wake !== dateStr && config.subscription) {
+  if (wakeNotifyTime && timeStr === wakeNotifyTime && lastSent.wake !== dateStr && config.subscription) {
     try {
       await sendWebPush(
         config.subscription,
         {
           title: 'Mela — Good Morning',
-          body: `Your target wake time (${formatDisplayTime(config.wakeTime, config.timeFormat)}) is now. Tap to prefill wake time.`,
+          body: `Your wake window starts now (target ${formatDisplayTime(config.wakeTime, config.timeFormat)} ±${grace}m). Tap to prefill wake time.`,
           tag: `mela-wake-${dateStr}`,
           action: 'wake',
           url: 'https://macduy.github.io/mela/?action=wake'
@@ -160,11 +182,15 @@ export default {
       if (request.method === 'GET' && url.pathname === '/status') {
         const raw = await env.MELA_KV.get(KV_KEY);
         const cfg = raw ? JSON.parse(raw) : null;
+        const grace = sanitizeGraceMinutes(cfg?.graceMinutes, 15);
         return jsonResponse(
           {
             configured: Boolean(cfg && cfg.subscription && cfg.enabled),
             bedTime: cfg?.bedTime || null,
             wakeTime: cfg?.wakeTime || null,
+            graceMinutes: grace,
+            bedNotifyTime: cfg?.bedTime ? subtractMinutes(cfg.bedTime, grace) : null,
+            wakeNotifyTime: cfg?.wakeTime ? subtractMinutes(cfg.wakeTime, grace) : null,
             timeZone: cfg?.timeZone || null
           },
           200,
@@ -182,18 +208,28 @@ export default {
           return jsonResponse({ error: 'Missing valid PushSubscription' }, 400, corsHeaders);
         }
 
+        const existingGrace = sanitizeGraceMinutes(existing.graceMinutes, 15);
+        const nextGrace = body.graceMinutes !== undefined
+          ? sanitizeGraceMinutes(body.graceMinutes, existingGrace)
+          : existingGrace;
+
         const nextConfig = {
           subscription,
           bedTime: body.bedTime || existing.bedTime || '22:45',
           wakeTime: body.wakeTime || existing.wakeTime || '06:00',
+          graceMinutes: nextGrace,
           timeFormat: body.timeFormat || existing.timeFormat || '12h',
           timeZone: body.timeZone || existing.timeZone || 'UTC',
           enabled: body.enabled !== undefined ? Boolean(body.enabled) : true,
           lastSent: existing.lastSent || {}
         };
 
-        // Reset lastSent if user changed bedtime/wakeTime/timeZone so the newly chosen schedule can fire today
+        // Reset lastSent if user changed bedtime/wakeTime/graceMinutes/timeZone so the newly chosen schedule can fire today
         if (body.timeZone && body.timeZone !== existing.timeZone) {
+          delete nextConfig.lastSent.bed;
+          delete nextConfig.lastSent.wake;
+        }
+        if (nextGrace !== existingGrace) {
           delete nextConfig.lastSent.bed;
           delete nextConfig.lastSent.wake;
         }
@@ -211,6 +247,9 @@ export default {
             enabled: nextConfig.enabled,
             bedTime: nextConfig.bedTime,
             wakeTime: nextConfig.wakeTime,
+            graceMinutes: nextConfig.graceMinutes,
+            bedNotifyTime: subtractMinutes(nextConfig.bedTime, nextConfig.graceMinutes),
+            wakeNotifyTime: subtractMinutes(nextConfig.wakeTime, nextConfig.graceMinutes),
             timeZone: nextConfig.timeZone
           },
           200,
@@ -233,17 +272,21 @@ export default {
           return jsonResponse({ error: 'No active push subscription found' }, 404, corsHeaders);
         }
 
+        const bedTime = existing.bedTime || body.bedTime || '22:45';
+        const wakeTime = existing.wakeTime || body.wakeTime || '06:00';
+        const grace = sanitizeGraceMinutes(
+          body.graceMinutes !== undefined ? body.graceMinutes : existing.graceMinutes,
+          15
+        );
+        const fmt = existing.timeFormat || body.timeFormat || '12h';
+        const bedNotify = subtractMinutes(bedTime, grace) || bedTime;
+        const wakeNotify = subtractMinutes(wakeTime, grace) || wakeTime;
+
         await sendWebPush(
           subscription,
           {
             title: 'Mela — Test Notification',
-            body: `Notifications are working! Scheduled for ${formatDisplayTime(
-              existing.bedTime || body.bedTime || '22:45',
-              existing.timeFormat || body.timeFormat || '12h'
-            )} bed & ${formatDisplayTime(
-              existing.wakeTime || body.wakeTime || '06:00',
-              existing.timeFormat || body.timeFormat || '12h'
-            )} wake.`,
+            body: `Notifications are working! Scheduled for ${formatDisplayTime(bedNotify, fmt)} bed & ${formatDisplayTime(wakeNotify, fmt)} wake (start of ±${grace}m window).`,
             tag: 'mela-test',
             url: 'https://macduy.github.io/mela/'
           },

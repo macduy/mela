@@ -3561,7 +3561,12 @@
               settingsUpdateTzBtn.classList.toggle('hidden', !hasMismatch);
             }
 
-            pushHint.textContent = `Scheduled for ${formatClock(targets.bedTime)} bed & ${formatClock(targets.wakeTime)} wake (${syncedTz || 'time zone not synced'}).`;
+            const grace = Number(targets.graceMinutes) || 15;
+            const bedMins = timeToMinutes(targets.bedTime);
+            const wakeMins = timeToMinutes(targets.wakeTime);
+            const bedNotifyLabel = bedMins !== null ? formatMinutesClock(bedMins - grace) : formatTimeDisplay(targets.bedTime);
+            const wakeNotifyLabel = wakeMins !== null ? formatMinutesClock(wakeMins - grace) : formatTimeDisplay(targets.wakeTime);
+            pushHint.textContent = `Notifies at ${bedNotifyLabel} bed & ${wakeNotifyLabel} wake (start of ±${grace}m window, ${syncedTz || 'time zone not synced'}).`;
           } else {
             pushStatusPill.textContent = 'Off';
             pushStatusPill.classList.remove('active');
@@ -3573,7 +3578,7 @@
               pushTzRow.classList.remove('mismatch');
             }
             if (settingsUpdateTzBtn) settingsUpdateTzBtn.classList.add('hidden');
-            pushHint.textContent = 'Sends background notifications at your configured bedtime and wake time via your Cloudflare Worker.';
+            pushHint.textContent = 'Sends background notifications at the start of your bedtime and wake target windows via your Cloudflare Worker.';
           }
 
           updateTzWarningUI();
@@ -3608,6 +3613,7 @@
                 subscription: sub.toJSON(),
                 bedTime: targets.bedTime,
                 wakeTime: targets.wakeTime,
+                graceMinutes: targets.graceMinutes,
                 timeFormat: targets.timeFormat,
                 timeZone,
                 enabled: true
@@ -3708,6 +3714,7 @@
                 subscription: sub.toJSON(),
                 bedTime: targets.bedTime,
                 wakeTime: targets.wakeTime,
+                graceMinutes: targets.graceMinutes,
                 timeFormat: targets.timeFormat,
                 timeZone,
                 enabled: true
@@ -3719,7 +3726,8 @@
             pushState = {
               workerUrl,
               enabled: true,
-              timeZone: savedData.timeZone || timeZone
+              timeZone: savedData.timeZone || timeZone,
+              pendingSync: false
             };
             tzWarningDismissed = false;
             savePushState();
@@ -3749,6 +3757,7 @@
             }
             pushState.enabled = false;
             pushState.timeZone = null;
+            pushState.pendingSync = false;
             tzWarningDismissed = false;
             savePushState();
             showToast('Push notifications disabled.');
@@ -3776,6 +3785,7 @@
                 subscription: sub ? sub.toJSON() : undefined,
                 bedTime: targets.bedTime,
                 wakeTime: targets.wakeTime,
+                graceMinutes: targets.graceMinutes,
                 timeFormat: targets.timeFormat
               })
             });
