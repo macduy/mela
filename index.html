@@ -1390,6 +1390,133 @@
       color: var(--text-muted);
       line-height: 1.45;
     }
+
+    .push-tz-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+    }
+
+    .push-tz-row.mismatch {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+    }
+
+    .push-tz-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .push-tz-value {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    .push-tz-row.mismatch .push-tz-value {
+      color: var(--amber);
+    }
+
+    .tz-warning-banner {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(251, 191, 36, 0.05));
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    @media (min-width: 640px) {
+      .tz-warning-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+    }
+
+    .tz-warning-content {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .tz-warning-icon {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tz-warning-text {
+      min-width: 0;
+    }
+
+    .tz-warning-title {
+      margin: 0 0 2px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .tz-warning-message {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+
+    .tz-warning-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .btn-amber {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--amber);
+      color: #0b0f19;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: filter 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-amber:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-amber:active {
+      transform: scale(0.98);
+    }
+
+    .btn-amber:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -1412,6 +1539,27 @@
         </svg>
       </button>
     </header>
+
+    <!-- Time Zone Mismatch Warning -->
+    <section id="tz-warning-banner" class="tz-warning-banner hidden" role="status" aria-live="polite" aria-label="Time zone mismatch warning">
+      <div class="tz-warning-content">
+        <div class="tz-warning-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </div>
+        <div class="tz-warning-text">
+          <h2 class="tz-warning-title">Time Zone Changed</h2>
+          <p id="tz-warning-message" class="tz-warning-message"></p>
+        </div>
+      </div>
+      <div class="tz-warning-actions">
+        <button id="update-tz-btn" type="button" class="btn-amber">Update Time Zone</button>
+        <button id="dismiss-tz-warning-btn" type="button" class="btn-secondary">Dismiss</button>
+      </div>
+    </section>
 
     <!-- Collapsible Settings Panel -->
     <section id="settings-panel" class="card hidden" aria-label="Target schedule settings">
@@ -1464,8 +1612,13 @@
           <label for="push-worker-url">Cloudflare Worker URL</label>
           <input id="push-worker-url" type="url" class="input-control" placeholder="https://mela-push.your-subdomain.workers.dev" autocomplete="off" />
         </div>
+        <div id="push-tz-row" class="push-tz-row hidden">
+          <span class="push-tz-label">Synced Time Zone</span>
+          <span id="push-synced-tz" class="push-tz-value">—</span>
+        </div>
         <div class="push-controls-row">
           <button id="toggle-push-btn" type="button" class="btn-primary">Enable Notifications</button>
+          <button id="settings-update-tz-btn" type="button" class="btn-amber hidden">Update Time Zone</button>
           <button id="test-push-btn" type="button" class="btn-secondary hidden">Send Test</button>
         </div>
         <p id="push-hint" class="push-hint">
@@ -3046,9 +3199,21 @@
         const testPushBtn = document.getElementById('test-push-btn');
         const pushStatusPill = document.getElementById('push-status-pill');
         const pushHint = document.getElementById('push-hint');
+        const pushTzRow = document.getElementById('push-tz-row');
+        const pushSyncedTzEl = document.getElementById('push-synced-tz');
+        const settingsUpdateTzBtn = document.getElementById('settings-update-tz-btn');
+        const tzWarningBanner = document.getElementById('tz-warning-banner');
+        const tzWarningMessage = document.getElementById('tz-warning-message');
+        const updateTzBtn = document.getElementById('update-tz-btn');
+        const dismissTzWarningBtn = document.getElementById('dismiss-tz-warning-btn');
 
-        let pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false };
+        let pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false, timeZone: null };
         let swRegistration = null;
+        let tzWarningDismissed = false;
+
+        function getCurrentTimeZone() {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        }
 
         function loadPushState() {
           try {
@@ -3057,11 +3222,12 @@
               const parsed = JSON.parse(raw);
               pushState = {
                 workerUrl: (typeof parsed.workerUrl === 'string' && parsed.workerUrl.trim()) ? parsed.workerUrl : DEFAULT_PUSH_WORKER_URL,
-                enabled: Boolean(parsed.enabled)
+                enabled: Boolean(parsed.enabled),
+                timeZone: (typeof parsed.timeZone === 'string' && parsed.timeZone.trim()) ? parsed.timeZone.trim() : null
               };
             }
           } catch (err) {
-            pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false };
+            pushState = { workerUrl: DEFAULT_PUSH_WORKER_URL, enabled: false, timeZone: null };
           }
           if (pushWorkerUrlInput) {
             pushWorkerUrlInput.value = pushState.workerUrl;
@@ -3102,6 +3268,25 @@
           return isIOS && !isStandalone;
         }
 
+        function updateTzWarningUI() {
+          if (!tzWarningBanner || !tzWarningMessage) return;
+
+          const currentTz = getCurrentTimeZone();
+          const hasMismatch = Boolean(
+            pushState.enabled &&
+            pushState.timeZone &&
+            pushState.timeZone !== currentTz &&
+            !tzWarningDismissed
+          );
+
+          if (hasMismatch) {
+            tzWarningMessage.textContent = `Your device is in ${currentTz}, but notifications are synced to ${pushState.timeZone}.`;
+            tzWarningBanner.classList.remove('hidden');
+          } else {
+            tzWarningBanner.classList.add('hidden');
+          }
+        }
+
         function updatePushUI() {
           if (!pushStatusPill || !togglePushBtn || !testPushBtn || !pushHint) return;
 
@@ -3111,7 +3296,10 @@
             togglePushBtn.textContent = 'Enable Notifications';
             togglePushBtn.className = 'btn-primary';
             testPushBtn.classList.add('hidden');
+            if (pushTzRow) pushTzRow.classList.add('hidden');
+            if (settingsUpdateTzBtn) settingsUpdateTzBtn.classList.add('hidden');
             pushHint.textContent = 'On iOS, tap Share → Add to Home Screen, then open Mela from your Home Screen to enable push notifications.';
+            updateTzWarningUI();
             return;
           }
 
@@ -3120,26 +3308,51 @@
             pushStatusPill.classList.remove('active');
             togglePushBtn.disabled = true;
             testPushBtn.classList.add('hidden');
+            if (pushTzRow) pushTzRow.classList.add('hidden');
+            if (settingsUpdateTzBtn) settingsUpdateTzBtn.classList.add('hidden');
             pushHint.textContent = 'This browser does not support Web Push notifications.';
+            updateTzWarningUI();
             return;
           }
 
           if (pushState.enabled) {
-            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+            const currentTz = getCurrentTimeZone();
+            const syncedTz = pushState.timeZone;
+            const hasMismatch = Boolean(syncedTz && syncedTz !== currentTz);
+
             pushStatusPill.textContent = 'Enabled';
             pushStatusPill.classList.add('active');
             togglePushBtn.textContent = 'Disable Notifications';
             togglePushBtn.className = 'btn-secondary';
             testPushBtn.classList.remove('hidden');
-            pushHint.textContent = `Scheduled for ${formatClock(targets.bedTime)} bed & ${formatClock(targets.wakeTime)} wake (${tz}).`;
+
+            if (pushTzRow && pushSyncedTzEl) {
+              pushTzRow.classList.remove('hidden');
+              pushTzRow.classList.toggle('mismatch', hasMismatch);
+              pushSyncedTzEl.textContent = hasMismatch
+                ? `${syncedTz} (Device: ${currentTz})`
+                : (syncedTz || 'Unknown');
+            }
+            if (settingsUpdateTzBtn) {
+              settingsUpdateTzBtn.classList.toggle('hidden', !hasMismatch);
+            }
+
+            pushHint.textContent = `Scheduled for ${formatClock(targets.bedTime)} bed & ${formatClock(targets.wakeTime)} wake (${syncedTz || 'time zone not synced'}).`;
           } else {
             pushStatusPill.textContent = 'Off';
             pushStatusPill.classList.remove('active');
             togglePushBtn.textContent = 'Enable Notifications';
             togglePushBtn.className = 'btn-primary';
             testPushBtn.classList.add('hidden');
+            if (pushTzRow) {
+              pushTzRow.classList.add('hidden');
+              pushTzRow.classList.remove('mismatch');
+            }
+            if (settingsUpdateTzBtn) settingsUpdateTzBtn.classList.add('hidden');
             pushHint.textContent = 'Sends background notifications at your configured bedtime and wake time via your Cloudflare Worker.';
           }
+
+          updateTzWarningUI();
         }
 
         async function registerServiceWorker() {
@@ -3153,17 +3366,17 @@
           }
         }
 
-        async function syncPushScheduleIfEnabled(existingSubscription) {
+        async function syncPushScheduleIfEnabled(existingSubscription, options = {}) {
           const workerUrl = normalizeWorkerUrl(pushWorkerUrlInput ? pushWorkerUrlInput.value : pushState.workerUrl);
-          if (!pushState.enabled || !workerUrl) return;
+          if (!pushState.enabled || !workerUrl) return false;
 
           try {
             const reg = swRegistration || (await registerServiceWorker());
-            if (!reg) return;
+            if (!reg) return false;
             const sub = existingSubscription || (await reg.pushManager.getSubscription());
-            if (!sub) return;
+            if (!sub) return false;
 
-            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+            const timeZone = options.timeZone || pushState.timeZone || getCurrentTimeZone();
             const res = await fetch(`${workerUrl}/subscribe`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -3177,9 +3390,37 @@
               })
             });
             if (!res.ok) throw new Error(`Worker responded with ${res.status}`);
+            const data = await res.json().catch(() => ({}));
+            pushState.timeZone = data.timeZone || timeZone;
+            savePushState();
             updatePushUI();
+            return true;
           } catch (err) {
             showToast('Could not sync schedule to notification worker.');
+            return false;
+          }
+        }
+
+        async function updatePushTimeZone() {
+          const targetTimeZone = getCurrentTimeZone();
+          const buttons = [updateTzBtn, settingsUpdateTzBtn].filter(Boolean);
+          buttons.forEach((btn) => {
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+          });
+
+          try {
+            const ok = await syncPushScheduleIfEnabled(null, { timeZone: targetTimeZone });
+            if (ok) {
+              tzWarningDismissed = false;
+              updatePushUI();
+              showToast(`Notifications updated to ${pushState.timeZone}.`);
+            }
+          } finally {
+            buttons.forEach((btn) => {
+              btn.disabled = false;
+              btn.textContent = 'Update Time Zone';
+            });
           }
         }
 
@@ -3226,7 +3467,7 @@
               });
             }
 
-            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+            const timeZone = getCurrentTimeZone();
             const saveRes = await fetch(`${workerUrl}/subscribe`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -3240,8 +3481,14 @@
               })
             });
             if (!saveRes.ok) throw new Error(`Worker save failed (${saveRes.status})`);
+            const savedData = await saveRes.json().catch(() => ({}));
 
-            pushState = { workerUrl, enabled: true };
+            pushState = {
+              workerUrl,
+              enabled: true,
+              timeZone: savedData.timeZone || timeZone
+            };
+            tzWarningDismissed = false;
             savePushState();
             updatePushUI();
             showToast('Bedtime & wake push notifications enabled!');
@@ -3268,6 +3515,8 @@
               await fetch(`${workerUrl}/subscribe`, { method: 'DELETE' }).catch(() => {});
             }
             pushState.enabled = false;
+            pushState.timeZone = null;
+            tzWarningDismissed = false;
             savePushState();
             showToast('Push notifications disabled.');
           } finally {
@@ -3328,6 +3577,18 @@
         if (testPushBtn) {
           testPushBtn.addEventListener('click', sendTestNotification);
         }
+        if (updateTzBtn) {
+          updateTzBtn.addEventListener('click', updatePushTimeZone);
+        }
+        if (settingsUpdateTzBtn) {
+          settingsUpdateTzBtn.addEventListener('click', updatePushTimeZone);
+        }
+        if (dismissTzWarningBtn) {
+          dismissTzWarningBtn.addEventListener('click', () => {
+            tzWarningDismissed = true;
+            updateTzWarningUI();
+          });
+        }
 
         async function initPushNotifications() {
           loadPushState();
@@ -3337,7 +3598,24 @@
               const sub = await reg.pushManager.getSubscription();
               if (!sub) {
                 pushState.enabled = false;
+                pushState.timeZone = null;
                 savePushState();
+              } else if (!pushState.timeZone) {
+                const workerUrl = normalizeWorkerUrl(pushState.workerUrl);
+                if (workerUrl) {
+                  try {
+                    const statusRes = await fetch(`${workerUrl}/status`);
+                    if (statusRes.ok) {
+                      const statusData = await statusRes.json();
+                      if (statusData && typeof statusData.timeZone === 'string' && statusData.timeZone.trim()) {
+                        pushState.timeZone = statusData.timeZone.trim();
+                        savePushState();
+                      }
+                    }
+                  } catch (err) {
+                    // Ignore offline/network errors on cold launch
+                  }
+                }
               }
             }
           }

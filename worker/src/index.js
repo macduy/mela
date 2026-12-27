@@ -192,7 +192,11 @@ export default {
           lastSent: existing.lastSent || {}
         };
 
-        // Reset lastSent if user changed bedtime/wakeTime so the newly chosen time can fire today
+        // Reset lastSent if user changed bedtime/wakeTime/timeZone so the newly chosen schedule can fire today
+        if (body.timeZone && body.timeZone !== existing.timeZone) {
+          delete nextConfig.lastSent.bed;
+          delete nextConfig.lastSent.wake;
+        }
         if (body.bedTime && body.bedTime !== existing.bedTime) {
           delete nextConfig.lastSent.bed;
         }
