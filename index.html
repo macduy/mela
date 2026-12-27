@@ -2369,15 +2369,17 @@
             `;
           }
 
-          // Shaded target bands (no dashed line)
+          // Shaded target bands with a faint solid target line
           let bandsHtml = '';
           series.forEach(s => {
             const tVal = toNightMinutes(s.targetTime);
             if (tVal === null) return;
             const yTop = mapY(tVal - grace);
             const yBot = mapY(tVal + grace);
+            const yMid = mapY(tVal);
             bandsHtml += `
               <rect x="${pad.left}" y="${yTop}" width="${plotW}" height="${Math.max(2, yBot - yTop)}" fill="${s.bandFill}" rx="3" />
+              <line x1="${pad.left}" y1="${yMid}" x2="${width - pad.right}" y2="${yMid}" stroke="${s.color}" stroke-opacity="0.38" stroke-width="1.4" />
             `;
           });
 
