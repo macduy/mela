@@ -28,6 +28,21 @@
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
+    }
+
+    html.true-black {
+      --bg-page: #000000;
+      --bg-card: #0b0d13;
+      --bg-card-elevated: #121622;
+      --bg-input: #06080d;
+      --border-subtle: #1d2333;
+    }
+
+    .switch-indigo .switch-input:checked + .switch-track {
+      background: var(--indigo-solid);
+    }
+
+    :root {
 
       --indigo: #818cf8;
       --indigo-solid: #4f46e5;
@@ -1705,7 +1720,12 @@
           </select>
         </div>
       </div>
-      <div class="form-footer" style="justify-content: flex-end;">
+      <div class="form-footer">
+        <label class="switch-label switch-indigo" for="setting-true-black">
+          <input id="setting-true-black" type="checkbox" class="switch-input" />
+          <span class="switch-track"></span>
+          <span>True Black Background</span>
+        </label>
         <button id="save-settings-btn" type="button" class="btn-primary">Save Settings</button>
       </div>
 
@@ -1989,7 +2009,8 @@
         bedTime: '22:45',
         wakeTime: '06:00',
         graceMinutes: 15,
-        timeFormat: '12h'
+        timeFormat: '12h',
+        trueBlack: false
       };
 
       /* ======================================================================
@@ -2457,12 +2478,26 @@
         }
 
         /* ---------------- Rendering: Header, Card State, Stats ---------------- */
+        const settingTrueBlack = document.getElementById('setting-true-black');
+
+        function applyTrueBlackTheme(enabled) {
+          const isTrueBlack = Boolean(enabled);
+          document.documentElement.classList.toggle('true-black', isTrueBlack);
+          document.documentElement.style.backgroundColor = isTrueBlack ? '#000000' : '#0b0f19';
+          const themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) {
+            themeMeta.setAttribute('content', isTrueBlack ? '#000000' : '#0b0f19');
+          }
+        }
+
         function renderHeaderAndSettings() {
           headerSubtitle.textContent = `Target: ${formatTimeDisplay(targets.bedTime)} bed • ${formatTimeDisplay(targets.wakeTime)} wake (±${targets.graceMinutes}m)`;
           settingBed.value = targets.bedTime;
           settingWake.value = targets.wakeTime;
           settingGrace.value = targets.graceMinutes;
           settingFormat.value = targets.timeFormat || '12h';
+          if (settingTrueBlack) settingTrueBlack.checked = Boolean(targets.trueBlack);
+          applyTrueBlackTheme(targets.trueBlack);
           statTargetBedMeta.textContent = `Target: ${formatTimeDisplay(targets.bedTime)}`;
           statTargetWakeMeta.textContent = `Target: ${formatTimeDisplay(targets.wakeTime)}`;
         }
@@ -3169,17 +3204,27 @@
           });
         }
 
+        if (settingTrueBlack) {
+          settingTrueBlack.addEventListener('change', () => {
+            targets.trueBlack = Boolean(settingTrueBlack.checked);
+            saveTargets();
+            applyTrueBlackTheme(targets.trueBlack);
+          });
+        }
+
         saveSettingsBtn.addEventListener('click', () => {
           const newBed = settingBed.value || DEFAULT_TARGETS.bedTime;
           const newWake = settingWake.value || DEFAULT_TARGETS.wakeTime;
           const newGrace = Math.max(5, Math.min(90, Number(settingGrace.value) || DEFAULT_TARGETS.graceMinutes));
           const newFormat = settingFormat.value === '24h' ? '24h' : '12h';
+          const newTrueBlack = settingTrueBlack ? Boolean(settingTrueBlack.checked) : Boolean(targets.trueBlack);
 
           targets = {
             bedTime: newBed,
             wakeTime: newWake,
             graceMinutes: newGrace,
-            timeFormat: newFormat
+            timeFormat: newFormat,
+            trueBlack: newTrueBlack
           };
           saveTargets();
           settingsPanel.classList.add('hidden');
