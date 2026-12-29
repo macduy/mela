@@ -2235,10 +2235,10 @@
 
       function evaluateEntry(entry) {
         if (entry.bedTime && !entry.wakeTime) {
-          return { status: 'progress', label: 'In progress', badgeClass: 'badge-progress' };
+          return { status: 'progress', label: 'In progress', badgeClass: 'badge-progress', onTimeWeight: null };
         }
         if (entry.plannedLate) {
-          return { status: 'planned', label: 'Planned exception', badgeClass: 'badge-planned' };
+          return { status: 'planned', label: 'Planned exception', badgeClass: 'badge-planned', onTimeWeight: null };
         }
         const grace = Number(targets.graceMinutes) || 15;
         const bedActual = toNightMinutes(entry.bedTime);
@@ -2250,12 +2250,17 @@
         const wakeOk = wakeActual === null || wakeActual <= wakeTarget + grace;
 
         if (bedOk && wakeOk) {
-          return { status: 'ontime', label: 'On time', badgeClass: 'badge-ontime' };
+          return { status: 'ontime', label: 'On time', badgeClass: 'badge-ontime', onTimeWeight: 1 };
         }
         if (!bedOk && wakeOk) {
-          return { status: 'late', label: 'Late bed', badgeClass: 'badge-late-bed' };
+          return { status: 'late', label: 'Late bed', badgeClass: 'badge-late-bed', onTimeWeight: 0.7 };
         }
-        return { status: 'late', label: 'Late', badgeClass: 'badge-late' };
+        return {
+          status: 'late',
+          label: 'Late',
+          badgeClass: 'badge-late',
+          onTimeWeight: bedOk && !wakeOk ? 0.3 : 0
+        };
       }
 
       /* ======================================================================
@@ -2697,7 +2702,7 @@
           const completed = list.filter(e => e.bedTime && e.wakeTime);
           const plannedCount = list.filter(e => e.plannedLate).length;
           const regularCompleted = completed.filter(e => !e.plannedLate);
-          const onTimeRegular = regularCompleted.filter(e => evaluateEntry(e).status === 'ontime');
+          const onTimeWeightSum = regularCompleted.reduce((sum, e) => sum + (evaluateEntry(e).onTimeWeight || 0), 0);
 
           return {
             count: list.length,
@@ -2706,7 +2711,7 @@
             avgWake: wakeMins.length ? wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length : null,
             avgDuration: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
             onTimePct: regularCompleted.length > 0
-              ? Math.round((onTimeRegular.length / regularCompleted.length) * 100)
+              ? Math.round((onTimeWeightSum / regularCompleted.length) * 100)
               : null
           };
         }
