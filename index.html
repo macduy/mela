@@ -1351,7 +1351,8 @@
       color: #fda4af;
     }
 
-    .badge-planned {
+    .badge-planned,
+    .badge-late-bed {
       background: var(--amber-soft);
       border-color: var(--amber-border);
       color: #fcd34d;
@@ -2133,6 +2134,9 @@
 
         if (bedOk && wakeOk) {
           return { status: 'ontime', label: 'On time', badgeClass: 'badge-ontime' };
+        }
+        if (!bedOk && wakeOk) {
+          return { status: 'late', label: 'Late bed', badgeClass: 'badge-late-bed' };
         }
         return { status: 'late', label: 'Late', badgeClass: 'badge-late' };
       }
