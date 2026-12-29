@@ -1351,11 +1351,16 @@
       color: #fda4af;
     }
 
-    .badge-planned,
-    .badge-late-bed {
+    .badge-planned {
       background: var(--amber-soft);
       border-color: var(--amber-border);
       color: #fcd34d;
+    }
+
+    .badge-late-bed {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: rgba(249, 115, 22, 0.42);
+      color: #fdba74;
     }
 
     .badge-progress {
@@ -1363,6 +1368,90 @@
       border-color: var(--indigo-border);
       color: #c7d2fe;
     }
+
+    .history-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-table-wrap {
+      width: 100%;
+      overflow: visible;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .history-table th {
+      text-align: left;
+      padding: 8px 4px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .history-table td {
+      padding: 9px 4px;
+      border-bottom: 1px solid rgba(35, 45, 66, 0.55);
+      vertical-align: middle;
+      color: var(--text-primary);
+    }
+
+    .history-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .history-table .col-date {
+      padding-left: 0;
+    }
+
+    .history-table .col-time,
+    .history-table .col-sleep {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .history-table .col-bed {
+      color: var(--indigo);
+    }
+
+    .history-table .col-wake {
+      color: var(--emerald);
+    }
+
+    .history-table .col-action {
+      width: 30px;
+      text-align: right;
+      padding-right: 0;
+    }
+
+    .table-date-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .status-dot.badge-ontime { background: var(--emerald); }
+    .status-dot.badge-late-bed { background: #fb923c; }
+    .status-dot.badge-late { background: var(--rose); }
+    .status-dot.badge-planned { background: var(--amber); }
+    .status-dot.badge-progress { background: var(--indigo); }
 
     /* ==========================================================================
        Toast & In-App Confirmation Modal
@@ -1937,17 +2026,23 @@
         <div>
           <h2 class="card-title">History</h2>
         </div>
-        <div class="history-menu-wrap">
-          <button id="history-header-menu-btn" type="button" class="history-menu-btn" aria-label="History actions" aria-haspopup="menu" aria-expanded="false">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="12" cy="5" r="2"></circle>
-              <circle cx="12" cy="12" r="2"></circle>
-              <circle cx="12" cy="19" r="2"></circle>
-            </svg>
-          </button>
-          <div id="history-header-menu" class="history-menu hidden" role="menu">
-            <button id="export-csv-btn" type="button" class="history-menu-item" role="menuitem">Export CSV</button>
-            <button id="clear-all-btn" type="button" class="history-menu-item danger" role="menuitem">Clear All</button>
+        <div class="history-header-controls">
+          <div class="segmented" role="group" aria-label="History view mode">
+            <button type="button" class="seg-btn active" data-history-view="list">List</button>
+            <button type="button" class="seg-btn" data-history-view="table">Table</button>
+          </div>
+          <div class="history-menu-wrap">
+            <button id="history-header-menu-btn" type="button" class="history-menu-btn" aria-label="History actions" aria-haspopup="menu" aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="5" r="2"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+                <circle cx="12" cy="19" r="2"></circle>
+              </svg>
+            </button>
+            <div id="history-header-menu" class="history-menu hidden" role="menu">
+              <button id="export-csv-btn" type="button" class="history-menu-item" role="menuitem">Export CSV</button>
+              <button id="clear-all-btn" type="button" class="history-menu-item danger" role="menuitem">Clear All</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2023,6 +2118,7 @@
       let chartRange = '7';       // '1' | '7' | '14' | '30' | 'all'
       const HISTORY_PAGE_SIZE = 25;
       let historyPage = 1;
+      let historyView = 'list';   // 'list' | 'table'
       let toastTimer = null;
       let pendingConfirmCallback = null;
 
@@ -2089,6 +2185,14 @@
         const h = Math.floor(mins / 60);
         const m = Math.round(mins % 60);
         return `${h}h ${m}m`;
+      }
+
+      function formatDurationCompact(mins) {
+        if (mins === null || mins === undefined || Number.isNaN(mins)) return '—';
+        const total = Math.round(mins);
+        const h = Math.floor(total / 60);
+        const m = String(total % 60).padStart(2, '0');
+        return `${h}:${m}`;
       }
 
       function formatDateDisplay(isoDate) {
@@ -3025,39 +3129,81 @@
             historyContainer.querySelectorAll('.history-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
           };
 
-          historyContainer.innerHTML = pageItems.map(entry => {
-            const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
-            const ev = evaluateEntry(entry);
-            return `
-              <article class="history-item">
-                <div class="history-top">
-                  <div class="history-top-left">
-                    <span class="history-date">${formatDateDisplay(entry.date)}</span>
-                    <span class="badge ${ev.badgeClass}">${ev.label}</span>
-                  </div>
-                  <div class="history-menu-wrap">
-                    <button type="button" class="history-menu-btn" aria-label="Entry actions" aria-haspopup="menu" aria-expanded="false">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <circle cx="12" cy="5" r="2"></circle>
-                        <circle cx="12" cy="12" r="2"></circle>
-                        <circle cx="12" cy="19" r="2"></circle>
-                      </svg>
-                    </button>
-                    <div class="history-menu hidden" role="menu">
-                      <button type="button" class="history-menu-item row-edit-btn" role="menuitem" data-id="${entry.id}">Edit</button>
-                      <button type="button" class="history-menu-item danger row-delete-btn" role="menuitem" data-id="${entry.id}">Delete</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="history-metrics">
-                  <span class="metric-chip bed">Bed: <strong>${formatTimeDisplay(entry.bedTime)}</strong></span>
-                  <span class="metric-chip wake">Wake: <strong>${formatTimeDisplay(entry.wakeTime)}</strong></span>
-                  <span class="metric-chip">Duration: <strong>${formatDuration(dur)}</strong></span>
-                </div>
-                ${entry.note ? `<div class="history-note">${escapeHtml(entry.note)}</div>` : ''}
-              </article>
+          const buildRowMenuHtml = (entryId) => `
+            <div class="history-menu-wrap">
+              <button type="button" class="history-menu-btn" aria-label="Entry actions" aria-haspopup="menu" aria-expanded="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="5" r="2"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <circle cx="12" cy="19" r="2"></circle>
+                </svg>
+              </button>
+              <div class="history-menu hidden" role="menu">
+                <button type="button" class="history-menu-item row-edit-btn" role="menuitem" data-id="${entryId}">Edit</button>
+                <button type="button" class="history-menu-item danger row-delete-btn" role="menuitem" data-id="${entryId}">Delete</button>
+              </div>
+            </div>
+          `;
+
+          if (historyView === 'table') {
+            const rowsHtml = pageItems.map(entry => {
+              const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
+              const ev = evaluateEntry(entry);
+              return `
+                <tr>
+                  <td class="col-date">
+                    <span class="table-date-cell">
+                      <span class="status-dot ${ev.badgeClass}" title="${ev.label}" aria-label="${ev.label}"></span>
+                      <span>${formatDateDisplay(entry.date)}</span>
+                    </span>
+                  </td>
+                  <td class="col-time col-bed">${formatTimeDisplay(entry.bedTime)}</td>
+                  <td class="col-time col-wake">${formatTimeDisplay(entry.wakeTime)}</td>
+                  <td class="col-sleep">${formatDurationCompact(dur)}</td>
+                  <td class="col-action">${buildRowMenuHtml(entry.id)}</td>
+                </tr>
+              `;
+            }).join('');
+
+            historyContainer.innerHTML = `
+              <div class="history-table-wrap">
+                <table class="history-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Bed</th>
+                      <th>Wake</th>
+                      <th>Sleep</th>
+                      <th class="col-action" aria-label="Actions"></th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
             `;
-          }).join('');
+          } else {
+            historyContainer.innerHTML = pageItems.map(entry => {
+              const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
+              const ev = evaluateEntry(entry);
+              return `
+                <article class="history-item">
+                  <div class="history-top">
+                    <div class="history-top-left">
+                      <span class="history-date">${formatDateDisplay(entry.date)}</span>
+                      <span class="badge ${ev.badgeClass}">${ev.label}</span>
+                    </div>
+                    ${buildRowMenuHtml(entry.id)}
+                  </div>
+                  <div class="history-metrics">
+                    <span class="metric-chip bed">Bed: <strong>${formatTimeDisplay(entry.bedTime)}</strong></span>
+                    <span class="metric-chip wake">Wake: <strong>${formatTimeDisplay(entry.wakeTime)}</strong></span>
+                    <span class="metric-chip">Duration: <strong>${formatDurationCompact(dur)}</strong></span>
+                  </div>
+                  ${entry.note ? `<div class="history-note">${escapeHtml(entry.note)}</div>` : ''}
+                </article>
+              `;
+            }).join('');
+          }
 
           if (historyPagination) {
             if (totalPages <= 1) {
@@ -3244,6 +3390,15 @@
             chartView = btn.dataset.chartView;
             chartViewBtns.forEach(b => b.classList.toggle('active', b.dataset.chartView === chartView));
             renderCharts();
+          });
+        });
+
+        const historyViewBtns = document.querySelectorAll('[data-history-view]');
+        historyViewBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            historyView = btn.dataset.historyView === 'table' ? 'table' : 'list';
+            historyViewBtns.forEach(b => b.classList.toggle('active', b.dataset.historyView === historyView));
+            renderHistory();
           });
         });
 
