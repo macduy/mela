@@ -1388,7 +1388,7 @@
 
     .history-table th {
       text-align: left;
-      padding: 8px 4px;
+      padding: 6px 4px;
       font-size: 0.68rem;
       font-weight: 600;
       text-transform: uppercase;
@@ -1399,7 +1399,7 @@
     }
 
     .history-table td {
-      padding: 9px 4px;
+      padding: 4px 4px;
       border-bottom: 1px solid rgba(35, 45, 66, 0.55);
       vertical-align: middle;
       color: var(--text-primary);
@@ -1428,9 +1428,14 @@
     }
 
     .history-table .col-action {
-      width: 30px;
+      width: 28px;
       text-align: right;
       padding-right: 0;
+    }
+
+    .history-table .history-menu-btn {
+      width: 24px;
+      height: 24px;
     }
 
     .table-date-cell {
@@ -1449,8 +1454,14 @@
 
     .status-dot.badge-ontime { background: var(--emerald); }
     .status-dot.badge-late-bed { background: #fb923c; }
-    .status-dot.badge-late { background: var(--rose); }
-    .status-dot.badge-planned { background: var(--amber); }
+    .status-dot.badge-late { background: #dc2626; }
+    .status-dot.badge-planned {
+      background: var(--amber);
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+      transform: rotate(45deg);
+    }
     .status-dot.badge-progress { background: var(--indigo); }
 
     /* ==========================================================================
@@ -2028,8 +2039,8 @@
         </div>
         <div class="history-header-controls">
           <div class="segmented" role="group" aria-label="History view mode">
-            <button type="button" class="seg-btn active" data-history-view="list">List</button>
-            <button type="button" class="seg-btn" data-history-view="table">Table</button>
+            <button type="button" class="seg-btn active" data-history-view="table">Table</button>
+            <button type="button" class="seg-btn" data-history-view="list">List</button>
           </div>
           <div class="history-menu-wrap">
             <button id="history-header-menu-btn" type="button" class="history-menu-btn" aria-label="History actions" aria-haspopup="menu" aria-expanded="false">
@@ -2118,7 +2129,7 @@
       let chartRange = '7';       // '1' | '7' | '14' | '30' | 'all'
       const HISTORY_PAGE_SIZE = 25;
       let historyPage = 1;
-      let historyView = 'list';   // 'list' | 'table'
+      let historyView = 'table';  // 'table' | 'list'
       let toastTimer = null;
       let pendingConfirmCallback = null;
 
