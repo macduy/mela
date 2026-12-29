@@ -2129,8 +2129,8 @@
         const wakeActual = toNightMinutes(entry.wakeTime);
         const wakeTarget = toNightMinutes(targets.wakeTime);
 
-        const bedOk = bedActual === null || Math.abs(bedActual - bedTarget) <= grace;
-        const wakeOk = wakeActual === null || Math.abs(wakeActual - wakeTarget) <= grace;
+        const bedOk = bedActual === null || bedActual <= bedTarget + grace;
+        const wakeOk = wakeActual === null || wakeActual <= wakeTarget + grace;
 
         if (bedOk && wakeOk) {
           return { status: 'ontime', label: 'On time', badgeClass: 'badge-ontime' };
@@ -2645,7 +2645,7 @@
             statAvgBed.className = 'stat-value';
             if (statCardBed) statCardBed.className = 'stat-card';
           } else {
-            const bedInRange = Math.abs(curr.avgBed - bedTarget) <= grace;
+            const bedInRange = curr.avgBed <= bedTarget + grace;
             statAvgBed.className = bedInRange ? 'stat-value emerald' : 'stat-value rose';
             if (statCardBed) statCardBed.className = bedInRange ? 'stat-card tone-emerald' : 'stat-card tone-rose';
           }
@@ -2655,7 +2655,7 @@
             statAvgWake.className = 'stat-value';
             if (statCardWake) statCardWake.className = 'stat-card';
           } else {
-            const wakeInRange = Math.abs(curr.avgWake - wakeTarget) <= grace;
+            const wakeInRange = curr.avgWake <= wakeTarget + grace;
             statAvgWake.className = wakeInRange ? 'stat-value emerald' : 'stat-value rose';
             if (statCardWake) statCardWake.className = wakeInRange ? 'stat-card tone-emerald' : 'stat-card tone-rose';
           }
