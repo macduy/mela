@@ -1,6 +1,8 @@
 import { sendWebPush } from './webpush.js';
 
 const KV_KEY = 'mela_push_config';
+const KV_BACKUP_LATEST = 'mela_backup_latest';
+const KV_BACKUP_PREV = 'mela_backup_prev';
 
 function getCorsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
@@ -13,9 +15,34 @@ function getCorsHeaders(request, env) {
   return {
     'Access-Control-Allow-Origin': isAllowed ? origin : allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     Vary: 'Origin'
   };
+}
+
+function constantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
+function verifyBackupAuth(request, env, corsHeaders) {
+  if (!env.BACKUP_SECRET) {
+    return jsonResponse({ error: 'Backup secret not configured on server' }, 503, corsHeaders);
+  }
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token || !constantTimeEqual(token, env.BACKUP_SECRET)) {
+    return jsonResponse({ error: 'Invalid backup passphrase' }, 401, corsHeaders);
+  }
+  return null;
 }
 
 function jsonResponse(data, status, corsHeaders) {
@@ -294,6 +321,90 @@ export default {
         );
 
         return jsonResponse({ ok: true }, 200, corsHeaders);
+      }
+
+      if (request.method === 'GET' && url.pathname === '/backup/meta') {
+        const authErr = verifyBackupAuth(request, env, corsHeaders);
+        if (authErr) return authErr;
+
+        const [rawLatest, rawPrev] = await Promise.all([
+          env.MELA_KV.get(KV_BACKUP_LATEST),
+          env.MELA_KV.get(KV_BACKUP_PREV)
+        ]);
+        if (!rawLatest) {
+          return jsonResponse(
+            { ok: true, exists: false, updatedAt: null, entryCount: 0, hasPrev: Boolean(rawPrev) },
+            200,
+            corsHeaders
+          );
+        }
+        const latest = JSON.parse(rawLatest);
+        return jsonResponse(
+          {
+            ok: true,
+            exists: true,
+            updatedAt: latest.updatedAt || null,
+            entryCount: Array.isArray(latest.entries) ? latest.entries.length : (latest.entryCount || 0),
+            hasPrev: Boolean(rawPrev)
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      if (request.method === 'GET' && url.pathname === '/backup') {
+        const authErr = verifyBackupAuth(request, env, corsHeaders);
+        if (authErr) return authErr;
+
+        const key = url.searchParams.get('snapshot') === 'prev' ? KV_BACKUP_PREV : KV_BACKUP_LATEST;
+        const raw = await env.MELA_KV.get(key);
+        if (!raw) {
+          return jsonResponse({ error: 'No cloud backup found yet' }, 404, corsHeaders);
+        }
+        return jsonResponse({ ok: true, backup: JSON.parse(raw) }, 200, corsHeaders);
+      }
+
+      if (request.method === 'POST' && url.pathname === '/backup') {
+        const authErr = verifyBackupAuth(request, env, corsHeaders);
+        if (authErr) return authErr;
+
+        const body = await request.json().catch(() => null);
+        if (!body || !Array.isArray(body.entries) || typeof body.targets !== 'object' || body.targets === null) {
+          return jsonResponse({ error: 'Invalid backup payload (entries array and targets object required)' }, 400, corsHeaders);
+        }
+
+        const existingRaw = await env.MELA_KV.get(KV_BACKUP_LATEST);
+        if (existingRaw) {
+          try {
+            const existing = JSON.parse(existingRaw);
+            const existingCount = Array.isArray(existing.entries) ? existing.entries.length : (existing.entryCount || 0);
+            if (existingCount > 0 && body.entries.length === 0 && !body.allowEmpty) {
+              return jsonResponse(
+                { error: 'Refusing to overwrite non-empty cloud backup with 0 entries' },
+                409,
+                corsHeaders
+              );
+            }
+          } catch {
+            // Proceed if existing value was malformed
+          }
+          await env.MELA_KV.put(KV_BACKUP_PREV, existingRaw);
+        }
+
+        const payload = {
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          entryCount: body.entries.length,
+          entries: body.entries,
+          targets: body.targets
+        };
+
+        await env.MELA_KV.put(KV_BACKUP_LATEST, JSON.stringify(payload));
+        return jsonResponse(
+          { ok: true, updatedAt: payload.updatedAt, entryCount: payload.entryCount },
+          200,
+          corsHeaders
+        );
       }
 
       return jsonResponse({ error: 'Not found' }, 404, corsHeaders);

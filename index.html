@@ -1597,6 +1597,18 @@
       border-color: rgba(52, 211, 153, 0.35);
     }
 
+    .push-status-pill.pending {
+      background: var(--amber-soft);
+      color: #fcd34d;
+      border-color: var(--amber-border);
+    }
+
+    .push-status-pill.error {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border-color: var(--rose-border);
+    }
+
     .push-controls-row {
       display: flex;
       align-items: center;
@@ -1852,6 +1864,31 @@
         </div>
         <p id="push-hint" class="push-hint">
           Sends background notifications at your configured bedtime and wake time. On iOS, open Mela from your Home Screen first.
+        </p>
+      </div>
+
+      <div class="notifications-section" id="cloud-backup-section">
+        <div class="notifications-header">
+          <h3 class="notifications-title">Cloud Backup</h3>
+          <span id="backup-status-pill" class="push-status-pill">Off</span>
+        </div>
+        <div class="field">
+          <label for="backup-passphrase">Backup Passphrase</label>
+          <input id="backup-passphrase" type="password" class="input-control" placeholder="Enter your backup passphrase" autocomplete="current-password" />
+        </div>
+        <div class="push-controls-row" style="justify-content: space-between;">
+          <label class="switch-label switch-indigo" for="backup-auto-toggle">
+            <input id="backup-auto-toggle" type="checkbox" class="switch-input" />
+            <span class="switch-track"></span>
+            <span>Auto-Backup on Save</span>
+          </label>
+        </div>
+        <div class="push-controls-row">
+          <button id="backup-now-btn" type="button" class="btn-primary">Back Up Now</button>
+          <button id="backup-restore-btn" type="button" class="btn-secondary">Restore</button>
+        </div>
+        <p id="backup-hint" class="push-hint">
+          Automatically backs up your sleep entries and targets to your Cloudflare Worker KV store.
         </p>
       </div>
     </section>
@@ -2290,11 +2327,17 @@
         }
       }
 
+      let onDataMutatedCallback = null;
+      let suppressAutoBackup = false;
+
       function saveEntries() {
         try {
           safeStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries));
         } catch (err) {
           // Handled silently by safeStorage fallback
+        }
+        if (!suppressAutoBackup && typeof onDataMutatedCallback === 'function') {
+          onDataMutatedCallback();
         }
       }
 
@@ -2303,6 +2346,9 @@
           safeStorage.setItem(STORAGE_TARGETS_KEY, JSON.stringify(targets));
         } catch (err) {
           // Handled silently by safeStorage fallback
+        }
+        if (!suppressAutoBackup && typeof onDataMutatedCallback === 'function') {
+          onDataMutatedCallback();
         }
       }
 
@@ -4032,7 +4078,342 @@
 
         window.addEventListener('online', () => {
           flushPendingPushSync();
+          flushPendingBackupSync();
         });
+
+        /* ---------------- Cloud Backup (Cloudflare Worker KV) ---------------- */
+        const STORAGE_BACKUP_KEY = 'mela_backup_settings_v1';
+        const backupStatusPill = document.getElementById('backup-status-pill');
+        const backupPassphraseInput = document.getElementById('backup-passphrase');
+        const backupAutoToggle = document.getElementById('backup-auto-toggle');
+        const backupNowBtn = document.getElementById('backup-now-btn');
+        const backupRestoreBtn = document.getElementById('backup-restore-btn');
+        const backupHint = document.getElementById('backup-hint');
+
+        let backupState = {
+          enabled: false,
+          passphrase: '',
+          lastBackupAt: null,
+          lastEntryCount: null,
+          pendingSync: false,
+          lastError: null
+        };
+        let backupDebounceTimer = null;
+        let backupInFlight = false;
+
+        function loadBackupState() {
+          try {
+            const raw = safeStorage.getItem(STORAGE_BACKUP_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              backupState = {
+                enabled: Boolean(parsed.enabled),
+                passphrase: typeof parsed.passphrase === 'string' ? parsed.passphrase : '',
+                lastBackupAt: typeof parsed.lastBackupAt === 'string' ? parsed.lastBackupAt : null,
+                lastEntryCount: Number.isFinite(parsed.lastEntryCount) ? parsed.lastEntryCount : null,
+                pendingSync: Boolean(parsed.pendingSync),
+                lastError: null
+              };
+            }
+          } catch (err) {
+            backupState = { enabled: false, passphrase: '', lastBackupAt: null, lastEntryCount: null, pendingSync: false, lastError: null };
+          }
+          if (backupPassphraseInput) backupPassphraseInput.value = backupState.passphrase;
+          if (backupAutoToggle) backupAutoToggle.checked = backupState.enabled;
+        }
+
+        function saveBackupState() {
+          safeStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify({
+            enabled: backupState.enabled,
+            passphrase: backupState.passphrase,
+            lastBackupAt: backupState.lastBackupAt,
+            lastEntryCount: backupState.lastEntryCount,
+            pendingSync: backupState.pendingSync
+          }));
+        }
+
+        function getBackupWorkerUrl() {
+          const fromInput = pushWorkerUrlInput ? normalizeWorkerUrl(pushWorkerUrlInput.value) : '';
+          return fromInput || normalizeWorkerUrl(pushState.workerUrl) || DEFAULT_PUSH_WORKER_URL;
+        }
+
+        function formatBackupTimestamp(iso) {
+          if (!iso) return '';
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return iso;
+          return d.toLocaleString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit'
+          });
+        }
+
+        function updateBackupUI() {
+          if (!backupStatusPill || !backupHint) return;
+          backupStatusPill.classList.remove('active', 'pending', 'error');
+
+          if (backupInFlight) {
+            backupStatusPill.textContent = 'Syncing…';
+            backupStatusPill.classList.add('pending');
+          } else if (backupState.lastError) {
+            backupStatusPill.textContent = 'Error';
+            backupStatusPill.classList.add('error');
+          } else if (backupState.pendingSync && backupState.enabled) {
+            backupStatusPill.textContent = 'Pending';
+            backupStatusPill.classList.add('pending');
+          } else if (backupState.enabled && backupState.passphrase) {
+            backupStatusPill.textContent = backupState.lastBackupAt ? 'Synced' : 'On';
+            backupStatusPill.classList.add('active');
+          } else {
+            backupStatusPill.textContent = 'Off';
+          }
+
+          if (backupState.lastError) {
+            backupHint.textContent = `Last backup failed: ${backupState.lastError}`;
+          } else if (backupState.pendingSync && backupState.enabled) {
+            backupHint.textContent = 'Changes queued offline — will back up automatically when back online.';
+          } else if (backupState.lastBackupAt) {
+            const countText = backupState.lastEntryCount !== null
+              ? ` (${backupState.lastEntryCount} ${backupState.lastEntryCount === 1 ? 'entry' : 'entries'})`
+              : '';
+            backupHint.textContent = `Last backed up: ${formatBackupTimestamp(backupState.lastBackupAt)}${countText}.`;
+          } else {
+            backupHint.textContent = 'Automatically backs up your sleep entries and targets to your Cloudflare Worker KV store.';
+          }
+        }
+
+        async function uploadCloudBackup({ silent = false, allowEmpty = false } = {}) {
+          const passphrase = (backupPassphraseInput ? backupPassphraseInput.value : backupState.passphrase).trim();
+          const workerUrl = getBackupWorkerUrl();
+
+          if (!passphrase) {
+            if (!silent) showToast('Enter your backup passphrase first.');
+            return false;
+          }
+          if (!workerUrl) {
+            if (!silent) showToast('Cloudflare Worker URL is required.');
+            return false;
+          }
+
+          if (navigator.onLine === false) {
+            backupState.pendingSync = true;
+            backupState.lastError = null;
+            saveBackupState();
+            updateBackupUI();
+            if (!silent) showToast('You are offline. Backup will sync when reconnected.');
+            return false;
+          }
+
+          backupInFlight = true;
+          backupState.lastError = null;
+          updateBackupUI();
+
+          try {
+            const res = await fetch(`${workerUrl}/backup`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${passphrase}`
+              },
+              body: JSON.stringify({
+                entries,
+                targets,
+                allowEmpty
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
+            backupState.passphrase = passphrase;
+            backupState.lastBackupAt = data.updatedAt || new Date().toISOString();
+            backupState.lastEntryCount = Number.isFinite(data.entryCount) ? data.entryCount : entries.length;
+            backupState.pendingSync = false;
+            backupState.lastError = null;
+            saveBackupState();
+            if (!silent) {
+              showToast(`Backed up ${backupState.lastEntryCount} ${backupState.lastEntryCount === 1 ? 'entry' : 'entries'} to cloud.`);
+            }
+            return true;
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Network error';
+            const isAuthError = /passphrase|401|503|409/i.test(msg);
+            if (!isAuthError) {
+              backupState.pendingSync = true;
+            }
+            backupState.lastError = msg;
+            saveBackupState();
+            if (!silent) {
+              showToast(`Backup failed: ${msg}`);
+            }
+            return false;
+          } finally {
+            backupInFlight = false;
+            updateBackupUI();
+          }
+        }
+
+        function scheduleAutoBackup() {
+          if (!backupState.enabled || !backupState.passphrase) return;
+          if (entries.length === 0) return; // Never auto-overwrite cloud backup with empty local state
+          backupState.pendingSync = true;
+          saveBackupState();
+          updateBackupUI();
+
+          if (backupDebounceTimer) clearTimeout(backupDebounceTimer);
+          backupDebounceTimer = setTimeout(() => {
+            backupDebounceTimer = null;
+            uploadCloudBackup({ silent: true, allowEmpty: false });
+          }, 1500);
+        }
+
+        async function flushPendingBackupSync() {
+          if (!backupState.enabled || !backupState.passphrase || !backupState.pendingSync) return;
+          if (navigator.onLine === false) return;
+          if (entries.length === 0) return;
+          await uploadCloudBackup({ silent: true, allowEmpty: false });
+        }
+
+        onDataMutatedCallback = scheduleAutoBackup;
+
+        if (backupPassphraseInput) {
+          backupPassphraseInput.addEventListener('change', () => {
+            backupState.passphrase = backupPassphraseInput.value.trim();
+            backupState.lastError = null;
+            saveBackupState();
+            updateBackupUI();
+          });
+        }
+
+        if (backupAutoToggle) {
+          backupAutoToggle.addEventListener('change', async () => {
+            const wantEnabled = backupAutoToggle.checked;
+            const passphrase = (backupPassphraseInput ? backupPassphraseInput.value : '').trim();
+            if (wantEnabled && !passphrase) {
+              backupAutoToggle.checked = false;
+              showToast('Enter your backup passphrase before enabling Auto-Backup.');
+              return;
+            }
+            backupState.passphrase = passphrase;
+            backupState.enabled = wantEnabled;
+            backupState.lastError = null;
+            saveBackupState();
+            updateBackupUI();
+            if (wantEnabled && entries.length > 0) {
+              await uploadCloudBackup({ silent: false, allowEmpty: false });
+            } else if (!wantEnabled) {
+              showToast('Auto-Backup turned off.');
+            }
+          });
+        }
+
+        if (backupNowBtn) {
+          backupNowBtn.addEventListener('click', async () => {
+            backupNowBtn.disabled = true;
+            try {
+              await uploadCloudBackup({ silent: false, allowEmpty: false });
+            } finally {
+              backupNowBtn.disabled = false;
+            }
+          });
+        }
+
+        if (backupRestoreBtn) {
+          backupRestoreBtn.addEventListener('click', async () => {
+            const passphrase = (backupPassphraseInput ? backupPassphraseInput.value : backupState.passphrase).trim();
+            const workerUrl = getBackupWorkerUrl();
+            if (!passphrase) {
+              showToast('Enter your backup passphrase first.');
+              return;
+            }
+            if (navigator.onLine === false) {
+              showToast('Connect to the internet to restore from cloud backup.');
+              return;
+            }
+
+            backupRestoreBtn.disabled = true;
+            try {
+              const metaRes = await fetch(`${workerUrl}/backup/meta`, {
+                headers: { 'Authorization': `Bearer ${passphrase}` }
+              });
+              const meta = await metaRes.json().catch(() => ({}));
+              if (!metaRes.ok) {
+                throw new Error(meta.error || `HTTP ${metaRes.status}`);
+              }
+              if (!meta.exists) {
+                showToast('No cloud backup found yet.');
+                return;
+              }
+
+              backupState.passphrase = passphrase;
+              backupState.lastError = null;
+              saveBackupState();
+              updateBackupUI();
+
+              const when = formatBackupTimestamp(meta.updatedAt);
+              const countLabel = `${meta.entryCount} ${meta.entryCount === 1 ? 'entry' : 'entries'}`;
+              openConfirmModal(
+                'Restore Cloud Backup?',
+                `Replace your local data with the cloud backup from ${when} (${countLabel})?`,
+                async () => {
+                  try {
+                    const res = await fetch(`${workerUrl}/backup`, {
+                      headers: { 'Authorization': `Bearer ${passphrase}` }
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.backup) {
+                      throw new Error(data.error || `HTTP ${res.status}`);
+                    }
+                    const b = data.backup;
+                    if (!Array.isArray(b.entries)) {
+                      throw new Error('Backup payload is invalid.');
+                    }
+                    suppressAutoBackup = true;
+                    try {
+                      entries = b.entries;
+                      if (b.targets && typeof b.targets === 'object') {
+                        targets = { ...DEFAULT_TARGETS, ...b.targets };
+                      }
+                      saveEntries();
+                      saveTargets();
+                    } finally {
+                      suppressAutoBackup = false;
+                    }
+                    historyPage = 1;
+                    resetForm();
+                    renderAll();
+                    backupState.lastBackupAt = b.updatedAt || meta.updatedAt || null;
+                    backupState.lastEntryCount = entries.length;
+                    backupState.pendingSync = false;
+                    backupState.lastError = null;
+                    saveBackupState();
+                    updateBackupUI();
+                    showToast(`Restored ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} from cloud backup.`);
+                  } catch (restoreErr) {
+                    showToast(`Restore failed: ${restoreErr.message || 'Network error'}`);
+                  }
+                }
+              );
+            } catch (err) {
+              backupState.lastError = err.message || 'Network error';
+              updateBackupUI();
+              showToast(`Restore check failed: ${backupState.lastError}`);
+            } finally {
+              backupRestoreBtn.disabled = false;
+            }
+          });
+        }
+
+        function initCloudBackup() {
+          loadBackupState();
+          updateBackupUI();
+          if (backupState.pendingSync && backupState.enabled && navigator.onLine !== false) {
+            flushPendingBackupSync();
+          }
+        }
 
         async function initPushNotifications() {
           loadPushState();
@@ -4095,6 +4476,7 @@
         setInterval(updateClockHint, 30000);
         renderAll();
         initPushNotifications();
+        initCloudBackup();
 
         const initialAction = new URLSearchParams(window.location.search).get('action');
         if (initialAction === 'bed' || initialAction === 'wake') {
