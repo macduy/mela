@@ -22,6 +22,8 @@
       --bg-card: #131926;
       --bg-card-elevated: #182032;
       --bg-input: #0e1421;
+      --bg-entry-input: rgba(14, 20, 33, 0.82);
+      --bg-entry-btn-secondary: rgba(24, 32, 50, 0.78);
       --border-subtle: #232d42;
       --border-strong: #33415c;
       --border-input: var(--border-subtle);
@@ -36,6 +38,8 @@
       --bg-card: #0b0d13;
       --bg-card-elevated: #121622;
       --bg-input: #06080d;
+      --bg-entry-input: rgba(6, 8, 13, 0.80);
+      --bg-entry-btn-secondary: rgba(18, 22, 34, 0.78);
       --border-subtle: #1d2333;
       --border-input: rgba(148, 163, 184, 0.34);
     }
@@ -360,7 +364,7 @@
         radial-gradient(circle at 68% 12%, rgba(167, 243, 208, 0.85) 0 1.1px, transparent 1.9px),
         radial-gradient(circle at 91% 36%, rgba(255, 255, 255, 0.72) 0 0.9px, transparent 1.5px),
         radial-gradient(circle at 75% 44%, rgba(167, 243, 208, 0.65) 0 1px, transparent 1.7px),
-        radial-gradient(circle at 86% 68%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
+        radial-gradient(circle at 56% 80%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
         radial-gradient(circle at 54% 22%, rgba(255, 255, 255, 0.55) 0 0.8px, transparent 1.4px),
         radial-gradient(circle at 18% 82%, rgba(167, 243, 208, 0.5) 0 0.9px, transparent 1.5px),
         radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.22) 0%, transparent 62%),
@@ -374,12 +378,40 @@
         radial-gradient(circle at 68% 12%, rgba(254, 205, 211, 0.85) 0 1.1px, transparent 1.9px),
         radial-gradient(circle at 91% 36%, rgba(255, 255, 255, 0.72) 0 0.9px, transparent 1.5px),
         radial-gradient(circle at 75% 44%, rgba(254, 205, 211, 0.65) 0 1px, transparent 1.7px),
-        radial-gradient(circle at 86% 68%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
+        radial-gradient(circle at 56% 80%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
         radial-gradient(circle at 54% 22%, rgba(255, 255, 255, 0.55) 0 0.8px, transparent 1.4px),
         radial-gradient(circle at 18% 82%, rgba(254, 205, 211, 0.5) 0 0.9px, transparent 1.5px),
         radial-gradient(circle at 85% 15%, rgba(251, 113, 133, 0.22) 0%, transparent 62%),
         linear-gradient(160deg, #1b0f17 0%, #22131c 52%, #13111c 100%);
       border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    #stat-card-bed > *:not(.stat-bed-moon) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-bed-moon {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      width: 44px;
+      height: 44px;
+      z-index: 0;
+      pointer-events: none;
+      color: rgba(199, 210, 254, 0.34);
+      filter: drop-shadow(0 0 8px rgba(129, 140, 248, 0.28));
+      transition: color 0.35s ease, filter 0.35s ease, opacity 0.35s ease;
+    }
+
+    #stat-card-bed.tone-emerald .stat-bed-moon {
+      color: rgba(52, 211, 153, 0.52);
+      filter: drop-shadow(0 0 11px rgba(16, 185, 129, 0.48));
+    }
+
+    #stat-card-bed.tone-rose .stat-bed-moon {
+      color: rgba(251, 113, 133, 0.52);
+      filter: drop-shadow(0 0 11px rgba(225, 29, 72, 0.48));
     }
 
     /* Wake Time stat tile: dusky dawn-inspired radial horizon gradient tinted green or red */
@@ -566,6 +598,30 @@
     #entry-form-card.is-evening .bg-evening { opacity: 1; }
     #entry-form-card.is-in-progress .bg-night { opacity: 1; }
     #entry-form-card.is-dawn .bg-dawn { opacity: 1; }
+
+    .night-moon {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      width: 96px;
+      height: 96px;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(120%, 120%) rotate(-24deg) scale(0.84);
+      filter: drop-shadow(0 0 18px rgba(224, 231, 255, 0.48));
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.05s ease-in-out;
+    }
+
+    #entry-form-card.is-in-progress .night-moon {
+      opacity: 0.54;
+      transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+
+    #entry-form-card.is-dawn .night-moon {
+      opacity: 0;
+      transform: translate(120%, 120%) rotate(20deg) scale(0.84);
+    }
 
     #entry-form-card.is-in-progress {
       border-color: rgba(165, 180, 252, 0.45);
@@ -900,6 +956,23 @@
       box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
     }
 
+    #entry-form-card .input-control {
+      background: var(--bg-entry-input);
+    }
+
+    #entry-form-card #entry-note::placeholder {
+      color: rgba(148, 163, 184, 0.42);
+      opacity: 1;
+    }
+
+    #entry-form-card #reset-form-btn {
+      background: var(--bg-entry-btn-secondary);
+    }
+
+    #entry-form-card #reset-form-btn:hover {
+      background: rgba(35, 46, 71, 0.88);
+    }
+
     @keyframes inputFlash {
       0% {
         border-color: var(--indigo);
@@ -909,7 +982,7 @@
       100% {
         border-color: var(--border-input);
         box-shadow: 0 0 0 0 rgba(129, 140, 248, 0);
-        background-color: var(--bg-input);
+        background-color: var(--bg-entry-input);
       }
     }
 
@@ -922,7 +995,7 @@
       100% {
         border-color: var(--border-input);
         box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
-        background-color: var(--bg-input);
+        background-color: var(--bg-entry-input);
       }
     }
 
@@ -1896,7 +1969,18 @@
     <!-- Log Sleep Entry Form (Merged In-Progress & Quick-Prefill) -->
     <section id="entry-form-card" class="card is-evening" aria-label="Log Sleep Entry Form">
       <div class="card-bg-layer bg-evening" aria-hidden="true"></div>
-      <div class="card-bg-layer bg-night" aria-hidden="true"></div>
+      <div class="card-bg-layer bg-night" aria-hidden="true">
+        <svg class="night-moon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="night-moon-grad" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="55%" stop-color="#eef2ff" />
+              <stop offset="100%" stop-color="#c7d2fe" />
+            </linearGradient>
+          </defs>
+          <path d="M41.5 11.2A21.5 21.5 0 1 0 53.8 44.3A17.2 17.2 0 1 1 41.5 11.2Z" fill="url(#night-moon-grad)" />
+        </svg>
+      </div>
       <div class="card-bg-layer bg-dawn" aria-hidden="true"></div>
       <div class="card-header">
         <div>
@@ -2006,6 +2090,9 @@
     <!-- Summary Stats Bar -->
     <section class="stats-grid" aria-label="Sleep Statistics">
       <div id="stat-card-bed" class="stat-card">
+        <svg class="stat-bed-moon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M41.5 11.2A21.5 21.5 0 1 0 53.8 44.3A17.2 17.2 0 1 1 41.5 11.2Z" fill="currentColor" />
+        </svg>
         <span class="stat-label">Avg Bed Time</span>
         <div class="stat-value-row">
           <span id="stat-avg-bed" class="stat-value">&mdash;</span>
