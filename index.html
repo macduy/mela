@@ -1014,18 +1014,45 @@
       animation: inputFlashWake 1s ease-out;
     }
 
+    .wake-input-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .wake-input-wrap .input-control {
+      position: relative;
+      z-index: 2;
+    }
+
     .duration-preview {
-      display: inline-flex;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% - 8px);
+      z-index: 1;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 12px;
-      padding: 6px 12px;
-      border-radius: var(--radius-full);
-      background: var(--indigo-soft);
-      border: 1px solid var(--indigo-border);
-      color: #c7d2fe;
-      font-size: 0.8rem;
+      justify-content: center;
+      padding: 12px 10px 6px;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+      background: rgba(6, 10, 18, 0.62);
+      border: 1px solid var(--border-input);
+      border-top: none;
+      color: rgba(241, 245, 249, 0.62);
+      font-size: 0.65rem;
       font-weight: 600;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+    }
+
+    .duration-preview.is-visible {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     .form-footer {
@@ -2068,11 +2095,12 @@
           </div>
           <div class="field">
             <label for="entry-wake">Wake Time</label>
-            <input id="entry-wake" type="time" class="input-control" />
+            <div class="wake-input-wrap">
+              <input id="entry-wake" type="time" class="input-control" />
+              <div id="form-duration-preview" class="duration-preview" aria-live="polite" aria-hidden="true"></div>
+            </div>
           </div>
         </div>
-
-        <div id="form-duration-preview" class="duration-preview hidden" aria-live="polite"></div>
 
         <div class="field" style="margin-top: 12px;">
           <label for="entry-note">Notes (optional)</label>
@@ -2561,11 +2589,12 @@
 
           const dur = calcDurationMinutes(entryBedInput.value, entryWakeInput.value);
           if (dur !== null) {
-            formDurationPreview.textContent = `Calculated Sleep Duration: ${formatDuration(dur)}`;
-            formDurationPreview.classList.remove('hidden');
+            formDurationPreview.textContent = `Slept ${formatDurationCompact(dur)}`;
+            formDurationPreview.classList.add('is-visible');
+            formDurationPreview.setAttribute('aria-hidden', 'false');
           } else {
-            formDurationPreview.textContent = '';
-            formDurationPreview.classList.add('hidden');
+            formDurationPreview.classList.remove('is-visible');
+            formDurationPreview.setAttribute('aria-hidden', 'true');
           }
         }
 
