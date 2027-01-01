@@ -667,7 +667,7 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 10px;
-      margin-bottom: 14px;
+      margin-top: 12px;
     }
 
     .btn-quick {
@@ -2041,29 +2041,6 @@
         </div>
       </div>
 
-      <div class="quick-log-grid">
-        <button id="btn-bed-now" type="button" class="btn-quick btn-quick-bed">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-          <span id="btn-bed-now-label">In Bed Now</span>
-        </button>
-        <button id="btn-wake-now" type="button" class="btn-quick btn-quick-wake hidden">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
-          <span>Waking Up Now</span>
-        </button>
-      </div>
-
       <form id="sleep-form" novalidate>
         <input type="hidden" id="editing-id" value="" />
         <div class="form-grid form-grid-entry">
@@ -2112,6 +2089,29 @@
             <button id="save-entry-btn" type="submit" class="btn-primary">Save Entry</button>
             <button id="reset-form-btn" type="button" class="btn-secondary">Reset / Clear</button>
           </div>
+        </div>
+
+        <div class="quick-log-grid">
+          <button id="btn-bed-now" type="button" class="btn-quick btn-quick-bed">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="btn-bed-now-label">In Bed Now</span>
+          </button>
+          <button id="btn-wake-now" type="button" class="btn-quick btn-quick-wake hidden">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span>Waking Up Now</span>
+          </button>
         </div>
       </form>
     </section>
@@ -2732,8 +2732,58 @@
           return open.length > 0 ? open[0] : null;
         }
 
-        /* ---------------- Quick-Prefill Actions ---------------- */
-        function handleGoingToBedNow() {
+        function persistFormEntry(customToast) {
+          const dateVal = entryDateInput.value;
+          const bedVal = entryBedInput.value;
+          const wakeVal = entryWakeInput.value;
+          const noteVal = entryNoteInput.value.trim();
+          const plannedVal = entryPlannedInput.checked;
+
+          if (!dateVal) {
+            showToast('Please select a date.');
+            return false;
+          }
+          if (!bedVal && !wakeVal) {
+            showToast('Please enter at least a bed time or wake time.');
+            return false;
+          }
+
+          const editId = editingIdInput.value;
+          if (editId) {
+            const existing = entries.find(item => item.id === editId);
+            if (existing) {
+              existing.date = dateVal;
+              existing.bedTime = bedVal;
+              existing.wakeTime = wakeVal;
+              existing.note = noteVal;
+              existing.plannedLate = plannedVal;
+              existing.updatedAt = Date.now();
+              saveEntries();
+              resetForm();
+              renderAll();
+              showToast(customToast || 'Sleep entry updated.');
+              return true;
+            }
+          }
+
+          entries.push({
+            id: `sleep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            date: dateVal,
+            bedTime: bedVal,
+            wakeTime: wakeVal,
+            note: noteVal,
+            plannedLate: plannedVal,
+            updatedAt: Date.now()
+          });
+          saveEntries();
+          resetForm();
+          renderAll();
+          showToast(customToast || 'Sleep entry saved.');
+          return true;
+        }
+
+        /* ---------------- Quick Actions (Instant Save / Prefill) ---------------- */
+        function handleGoingToBedNow({ instantSave = false } = {}) {
           const now = new Date();
           const isAfterMidnight = now.getHours() < 5;
           const nightDate = isAfterMidnight
@@ -2746,6 +2796,17 @@
             entryDateInput.value = nightIso;
           }
           entryBedInput.value = nowHHMM;
+
+          if (instantSave) {
+            const msg = editingIdInput.value
+              ? `Updated Bed Time (${formatTimeDisplay(nowHHMM)})`
+              : (isAfterMidnight
+                ? `In bed logged (${formatTimeDisplay(nowHHMM)}, assigned to last night)`
+                : `In bed logged (${formatTimeDisplay(nowHHMM)})`);
+            persistFormEntry(msg);
+            return;
+          }
+
           updateFormDurationPreview();
           updateUnsavedState();
           flashInput(entryBedInput, 'input-flash-bed');
@@ -2759,7 +2820,7 @@
           );
         }
 
-        function handleWakingUpNow() {
+        function handleWakingUpNow({ instantSave = false } = {}) {
           const now = new Date();
           const todayIso = getLocalDateISO(now);
           const nowHHMM = getLocalTimeHHMM(now);
@@ -2773,6 +2834,14 @@
             entryDateInput.value = todayIso;
           }
           entryWakeInput.value = nowHHMM;
+
+          if (instantSave) {
+            const dur = calcDurationMinutes(entryBedInput.value, nowHHMM);
+            const durPart = dur !== null ? ` — Slept ${formatDurationCompact(dur)}` : '';
+            persistFormEntry(`Wake time logged (${formatTimeDisplay(nowHHMM)})${durPart}`);
+            return;
+          }
+
           updateFormDurationPreview();
           updateUnsavedState();
           flashInput(entryWakeInput, 'input-flash-wake');
@@ -3505,9 +3574,9 @@
         }
 
         /* ---------------- Event Listeners ---------------- */
-        btnBedNow.addEventListener('click', handleGoingToBedNow);
-        if (btnRefreshBed) btnRefreshBed.addEventListener('click', handleGoingToBedNow);
-        btnWakeNow.addEventListener('click', handleWakingUpNow);
+        btnBedNow.addEventListener('click', () => handleGoingToBedNow({ instantSave: true }));
+        if (btnRefreshBed) btnRefreshBed.addEventListener('click', () => handleGoingToBedNow({ instantSave: false }));
+        btnWakeNow.addEventListener('click', () => handleWakingUpNow({ instantSave: true }));
 
         entryDateInput.addEventListener('input', updateUnsavedState);
         entryDateInput.addEventListener('change', updateUnsavedState);
