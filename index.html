@@ -1026,28 +1026,28 @@
 
     .duration-preview {
       position: absolute;
-      left: 0;
       right: 0;
-      top: calc(100% - 8px);
+      top: calc(100% + 6px);
       z-index: 1;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 12px 10px 6px;
-      border-radius: 0 0 var(--radius-md) var(--radius-md);
-      background: rgba(6, 10, 18, 0.62);
-      border: 1px solid var(--border-input);
-      border-top: none;
-      color: rgba(241, 245, 249, 0.62);
-      font-size: 0.65rem;
+      gap: 5px;
+      width: max-content;
+      white-space: nowrap;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: rgba(6, 10, 18, 0.42);
+      border: none;
+      color: rgba(241, 245, 249, 0.40);
+      font-size: 0.7rem;
       font-weight: 600;
       line-height: 1.2;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.01em;
       pointer-events: none;
       opacity: 0;
-      transform: translateY(-10px);
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+      transform: translateY(calc(-100% - 10px));
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
     }
 
     .duration-preview.is-visible {
@@ -2589,7 +2589,7 @@
 
           const dur = calcDurationMinutes(entryBedInput.value, entryWakeInput.value);
           if (dur !== null) {
-            formDurationPreview.textContent = `Slept ${formatDurationCompact(dur)}`;
+            formDurationPreview.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg><span>Slept ${formatDurationCompact(dur)}</span>`;
             formDurationPreview.classList.add('is-visible');
             formDurationPreview.setAttribute('aria-hidden', 'false');
           } else {
