@@ -1520,6 +1520,7 @@
 
     .history-table .col-date {
       padding-left: 0;
+      padding-right: 8px;
     }
 
     .history-table .col-time,
@@ -1548,9 +1549,57 @@
     }
 
     .table-date-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .table-date-main {
       display: inline-flex;
       align-items: center;
       gap: 7px;
+      min-width: 0;
+    }
+
+    .table-note-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--text-muted);
+      padding: 2px;
+      border-radius: 4px;
+      transition: color 0.15s ease;
+    }
+
+    .table-note-icon:hover,
+    .table-note-icon.active {
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .note-popover {
+      position: fixed;
+      z-index: 60;
+      max-width: min(260px, calc(100vw - 24px));
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      box-shadow: var(--shadow-float);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .note-popover-date {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 3px;
     }
 
     .status-dot {
@@ -2233,6 +2282,7 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="note-popover" class="note-popover hidden" role="dialog" aria-label="Entry note"></div>
 
   <!-- In-App Confirmation Modal (No window.confirm) -->
   <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
@@ -3417,12 +3467,27 @@
             const rowsHtml = pageItems.map(entry => {
               const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
               const ev = evaluateEntry(entry);
+              const hasNote = Boolean(entry.note && entry.note.trim());
+              const dateLabel = formatDateDisplay(entry.date);
+              const noteIconHtml = hasNote
+                ? `<button type="button" class="table-note-icon" data-note="${escapeHtml(entry.note.trim())}" data-date="${escapeHtml(dateLabel)}" title="${escapeHtml(entry.note.trim())}" aria-label="View note" aria-expanded="false">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                  </button>`
+                : '';
               return `
                 <tr>
                   <td class="col-date">
                     <span class="table-date-cell">
-                      <span class="status-dot ${ev.badgeClass}" title="${ev.label}" aria-label="${ev.label}"></span>
-                      <span>${formatDateDisplay(entry.date)}</span>
+                      <span class="table-date-main">
+                        <span class="status-dot ${ev.badgeClass}" title="${ev.label}" aria-label="${ev.label}"></span>
+                        <span>${dateLabel}</span>
+                      </span>
+                      ${noteIconHtml}
                     </span>
                   </td>
                   <td class="col-time col-bed">${formatTimeDisplay(entry.bedTime)}</td>
@@ -3449,6 +3514,91 @@
                 </table>
               </div>
             `;
+
+            const notePopover = document.getElementById('note-popover');
+            const closeNotePopover = () => {
+              if (notePopover) {
+                notePopover.classList.add('hidden');
+                notePopover.dataset.activeAnchor = '';
+              }
+              historyContainer.querySelectorAll('.table-note-icon.active').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-expanded', 'false');
+              });
+            };
+            closeNotePopover();
+
+            if (!window.__melaNotePopoverBound) {
+              window.__melaNotePopoverBound = true;
+              document.addEventListener('click', (e) => {
+                const pop = document.getElementById('note-popover');
+                if (!pop || pop.classList.contains('hidden')) return;
+                if (!pop.contains(e.target) && !e.target.closest('.table-note-icon')) {
+                  pop.classList.add('hidden');
+                  pop.dataset.activeAnchor = '';
+                  document.querySelectorAll('.table-note-icon.active').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-expanded', 'false');
+                  });
+                }
+              });
+              window.addEventListener('scroll', () => {
+                const pop = document.getElementById('note-popover');
+                if (pop && !pop.classList.contains('hidden')) {
+                  pop.classList.add('hidden');
+                  pop.dataset.activeAnchor = '';
+                  document.querySelectorAll('.table-note-icon.active').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-expanded', 'false');
+                  });
+                }
+              }, { passive: true });
+              document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                  const pop = document.getElementById('note-popover');
+                  if (pop && !pop.classList.contains('hidden')) {
+                    pop.classList.add('hidden');
+                    pop.dataset.activeAnchor = '';
+                    document.querySelectorAll('.table-note-icon.active').forEach(b => {
+                      b.classList.remove('active');
+                      b.setAttribute('aria-expanded', 'false');
+                    });
+                  }
+                }
+              });
+            }
+
+            historyContainer.querySelectorAll('.table-note-icon').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!notePopover) return;
+                const wasActive = btn.classList.contains('active');
+                closeAllHistoryMenus();
+                closeNotePopover();
+                if (wasActive) return;
+
+                notePopover.innerHTML = `
+                  <div class="note-popover-date">${escapeHtml(btn.dataset.date || '')}</div>
+                  <div>${escapeHtml(btn.dataset.note || '')}</div>
+                `;
+                notePopover.classList.remove('hidden');
+                btn.classList.add('active');
+                btn.setAttribute('aria-expanded', 'true');
+
+                const rect = btn.getBoundingClientRect();
+                const popRect = notePopover.getBoundingClientRect();
+                const margin = 12;
+                let left = rect.left + rect.width / 2 - popRect.width / 2;
+                left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
+
+                let top = rect.top - popRect.height - 8;
+                if (top < margin) {
+                  top = rect.bottom + 8;
+                }
+                notePopover.style.left = `${Math.round(left)}px`;
+                notePopover.style.top = `${Math.round(top)}px`;
+              });
+            });
           } else {
             historyContainer.innerHTML = pageItems.map(entry => {
               const dur = calcDurationMinutes(entry.bedTime, entry.wakeTime);
