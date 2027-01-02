@@ -866,7 +866,7 @@
     }
 
     .switch-compact .switch-input:checked + .switch-track {
-      background: var(--amber);
+      background: #fb923c;
       opacity: 1;
     }
 
@@ -881,7 +881,7 @@
     }
 
     .switch-compact .switch-input:checked ~ span:last-child {
-      color: var(--amber);
+      color: #fb923c;
       opacity: 1;
     }
 
@@ -1222,7 +1222,7 @@
     .diamond {
       width: 9px;
       height: 9px;
-      background: var(--amber);
+      background: #fb923c;
       transform: rotate(45deg);
       display: inline-block;
     }
@@ -1461,15 +1461,15 @@
     }
 
     .badge-planned {
-      background: var(--amber-soft);
-      border-color: var(--amber-border);
-      color: #fcd34d;
-    }
-
-    .badge-late-bed {
       background: rgba(249, 115, 22, 0.16);
       border-color: rgba(249, 115, 22, 0.42);
       color: #fdba74;
+    }
+
+    .badge-late-bed {
+      background: rgba(237, 224, 72, 0.16);
+      border-color: rgba(237, 224, 72, 0.42);
+      color: #fef08a;
     }
 
     .badge-progress {
@@ -1562,10 +1562,10 @@
     }
 
     .status-dot.badge-ontime { background: var(--emerald); }
-    .status-dot.badge-late-bed { background: #fb923c; }
+    .status-dot.badge-late-bed { background: #ede048; }
     .status-dot.badge-late { background: #dc2626; }
     .status-dot.badge-planned {
-      background: var(--amber);
+      background: #fb923c;
       width: 7px;
       height: 7px;
       border-radius: 1px;
@@ -3206,7 +3206,7 @@
               segmentOpen = true;
 
               const marker = d.plannedLate
-                ? `<polygon points="${x},${y - 5.5} ${x + 5.5},${y} ${x},${y + 5.5} ${x - 5.5},${y}" fill="#fbbf24" stroke="#0b0f19" stroke-width="1.5" />`
+                ? `<polygon points="${x},${y - 5.5} ${x + 5.5},${y} ${x},${y + 5.5} ${x - 5.5},${y}" fill="#fb923c" stroke="#0b0f19" stroke-width="1.5" />`
                 : `<circle cx="${x}" cy="${y}" r="4.5" fill="${s.color}" stroke="#0b0f19" stroke-width="1.5" />`;
 
               pointsHtml += `
